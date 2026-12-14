@@ -1,0 +1,49 @@
+:root{--bar:64px}
+.infobar{position:relative;z-index:2;display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:6px 0;min-height:40px;padding:8px 20px;font-size:12.5px;color:#7c8391;border-bottom:1px solid #f0f1f4;background:#fff}
+.infobar a{color:var(--ink);font-weight:700}
+.infobar a:hover{color:var(--orange-deep)}
+.infobar i{display:inline-block;width:4px;height:4px;border-radius:50%;background:#cfd3db;margin:0 14px}
+.nav{position:fixed;z-index:20;bottom:0;left:0;right:0;height:var(--bar);display:flex;align-items:center;justify-content:space-between;padding:0 40px;background:rgba(255,255,255,.92);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-top:1px solid #f0f1f4}
+html.end .nav{position:absolute}
+.brand{display:flex;align-items:center;min-width:0;height:100%}
+.brand img{height:40px;width:auto;display:block}
+.brand .brand-icon{display:none}
+.nav nav{display:flex;align-items:center;gap:28px;font-size:12.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase}
+.nav nav a:hover,.nav nav a.on{color:var(--orange-deep)}
+.menu-drop{position:relative}
+.menu-drop-btn{font:inherit;font-size:inherit;font-weight:700;letter-spacing:.08em;text-transform:uppercase;background:none;border:0;color:inherit;cursor:pointer;padding:8px 0}
+.menu-drop-btn:hover,.menu-drop.open .menu-drop-btn{color:var(--orange-deep)}
+.menu-pop{display:none;position:absolute;bottom:calc(100% + 8px);left:50%;transform:translateX(-50%);margin:0;padding:8px;list-style:none;background:#fff;border:1.5px solid var(--orange);border-radius:16px;min-width:240px;z-index:30;box-shadow:0 -10px 28px rgba(20,22,28,.08)}
+.menu-pop::after{content:"";position:absolute;left:0;right:0;top:100%;height:16px}
+.menu-drop:hover .menu-pop,.menu-drop:focus-within .menu-pop,.menu-drop.open .menu-pop{display:block}
+.menu-pop li{margin:0;padding:0}
+.menu-pop li::before,.menu-pop li::after{content:none}
+.menu-pop a{display:block;padding:10px 12px;border-radius:10px;white-space:nowrap;letter-spacing:.06em}
+.menu-pop a:hover,.menu-pop a[aria-current=page]{background:#fff4ef;color:var(--orange-deep)}
+.nav .pill{border:2px solid var(--orange);border-radius:999px;padding:8px 18px;color:var(--orange-deep)}
+.nav .pill:hover{background:var(--orange);color:#fff}
+.nav-burger{display:none;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:44px;height:44px;margin:0;padding:0;border:0;background:transparent;cursor:pointer;flex-direction:column;justify-content:center;align-items:center;gap:5px}
+.nav-burger span{display:block;width:22px;height:2px;border-radius:2px;background:var(--orange)}
+.nav-overlay{position:fixed;inset:0;z-index:40;background:#fff;color:var(--ink);padding:72px 28px 40px;overflow:auto}
+.nav-overlay[hidden]{display:none}
+.nav-overlay-close{position:absolute;top:16px;right:16px;width:44px;height:44px;border:0;background:transparent;color:var(--orange);font-size:40px;line-height:1;cursor:pointer}
+.nav-overlay nav a,.nav-overlay-services{display:block;width:100%;text-align:left;background:none;border:0;font:inherit;font-weight:800;font-size:28px;letter-spacing:-.02em;padding:12px 0;color:var(--ink);cursor:pointer}
+.nav-overlay nav a.on,.nav-overlay nav a:hover,.nav-overlay-services:hover,.nav-overlay-services[aria-expanded=true]{color:var(--orange-deep)}
+.nav-overlay-sub{list-style:none;margin:0;padding:0 0 8px 8px}
+.nav-overlay-sub li{margin:0;padding:0}
+.nav-overlay-sub li::before{content:none}
+.nav-overlay nav .nav-overlay-sub a{font-size:18px;font-weight:700;color:var(--orange-deep);padding:8px 0}
+html.nav-lock,html.nav-lock body{overflow:hidden}
+@media (max-width:900px){
+  :root{--bar:56px}
+  .nav{padding:0 14px;padding-bottom:env(safe-area-inset-bottom)}
+  .brand{height:auto}
+  .brand .brand-full{display:none}
+  .brand .brand-icon{display:block;height:30px;width:30px}
+  .nav nav a:not(.pill){display:none}
+  .nav nav .menu-drop{display:none}
+  .nav-burger{display:flex}
+  .nav .pill{padding:6px 12px;font-size:11px}
+  .infobar{font-size:11.5px;line-height:1.6}
+  .infobar i{margin:0 8px}
+}
