@@ -218,8 +218,25 @@
       const box = n.copy.getBoundingClientRect();
       const prevBox = nodes[i - 1].copy.getBoundingClientRect();
       const plantBox = document.querySelector('.plant-copy').getBoundingClientRect();
-      const pad = mobile ? 12 : 28;
-      const maxX = W - (mobile ? 8 : 18);
+      const pad = mobile ? 16 : 28;
+      const maxX = W - (mobile ? 10 : 18);
+      if (mobile) {
+        // Stay in the right gutter beside the roots copy and the opening
+        // headline, and only turn back once both blocks are above the line.
+        const right = Math.max(box.right, plantBox.right);
+        let passX = Math.min(maxX, right + pad);
+        if (passX < right + 8) passX = Math.min(maxX, right + 8);
+        n.passX = passX;
+        const top = box.top + sy0;
+        const above = top - 22;
+        d += 'L' + f(cx) + ',' + f(above);
+        d += 'C' + f(cx + (passX - cx) * .45) + ',' + f(above) + ' ' + f(passX) + ',' + f(above) + ' ' + f(passX) + ',' + f(above + 16);
+        const ySideBot = plantBox.bottom + sy0 + 20;
+        d += 'L' + f(passX) + ',' + f(ySideBot);
+        const sx = sprout[0][0];
+        d += 'C' + f(passX) + ',' + f(ySideBot + 36) + ' ' + f(sx) + ',' + f(Math.max(ySideBot + 24, stemTopY - 28)) + ' ' + f(sx) + ',' + f(stemTopY);
+        return;
+      }
       let passX = Math.min(maxX, box.right + pad);
       if (passX < box.right + 4) passX = Math.min(maxX, box.right + 4);
       n.passX = passX;

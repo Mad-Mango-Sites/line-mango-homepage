@@ -160,8 +160,8 @@ html.end .panel path{transition:none}
   .submit{justify-self:start}
   .node{padding:32px 0}
   .node .copy{width:auto;margin:0 18px 0 72px !important;text-align:left !important}
-  #s-roots{padding-top:20px;padding-bottom:8px}
-  #s-roots .copy{margin:0 44px 0 16px !important;width:auto}
+  #s-roots{padding-top:28px;padding-bottom:18px}
+  #s-roots .copy{margin:0 58px 0 12px !important;width:auto}
   .node[data-side=left] ul{text-align:left}
   .node[data-side=left] li{padding:0 0 0 18px}
   .node[data-side=left] li::after{display:none}
@@ -169,7 +169,8 @@ html.end .panel path{transition:none}
   .copy h2{font-size:23px}
   .copy p{font-size:16px}
   .plant{height:auto;padding:4px 0 calc(var(--bar) + 12px)}
-  .plant-copy{position:relative;left:auto;top:auto;width:auto;margin:0 36px 20px 52px}
+  .plant-copy{position:relative;left:auto;top:auto;width:auto;margin:8px 58px 16px 12px}
+  .plant-copy p{margin-top:18px}
   .summit-copy:has(#form-note:not([hidden])) textarea.field{display:none}
   .summit-copy:has(#form-note:not([hidden])) .field{padding:6px 4px}
   .summit-copy:has(#form-note:not([hidden])) .lead{gap:6px;margin-top:8px}
