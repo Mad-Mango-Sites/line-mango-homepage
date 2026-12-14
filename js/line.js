@@ -1,0 +1,363 @@
+(() => {
+  // Reverse-scroll line mango, v3. The main path is built top-down (mango -> vine -> sprout in
+  // frame 4) and revealed from its END: the seed story plays at the bottom on load, the vine grows
+  // as the visitor scrolls up, and the mango completes at the top above the lead form.
+  const NS = 'http://www.w3.org/2000/svg';
+  const root = document.documentElement;
+  const svg = document.getElementById('art');
+  const line = document.getElementById('line');
+  const head = document.getElementById('head');
+  const leavesG = document.getElementById('leaves');
+  const summit = document.getElementById('summit-copy');
+  const panels = Array.from(document.querySelectorAll('.panel'));
+  const forceEnd = /[?&]end=1/.test(location.search);
+  if (forceEnd) root.classList.add('end'); else root.classList.add('pre');
+  if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+  const SPROUT_AT = 7300, SPROUT_MS = 1600, SCENE_END = SPROUT_AT + SPROUT_MS;
+  const reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const stage = document.getElementById('stage');
+  const nudge = document.getElementById('nudge');
+  const SAMPLES = 1600;
+
+  let total = 0, L0 = 0, Lstem = 0, ys = [], nodes = [], docH = 0, exitY = 0, stemTopY = 0;
+  let D = 0, t0 = null, last = 0, ready = false, userMoved = false, firstBuild = true;
+  const ease = p => p < .5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2;
+  const f = n => Math.round(n * 10) / 10;
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const cr = (pts) => {
+    const n = pts.length, out = [];
+    const g = i => pts[Math.max(0, Math.min(n - 1, i))];
+    for (let i = 0; i < n - 1; i++) {
+      const p0 = g(i - 1), p1 = g(i), p2 = g(i + 1), p3 = g(i + 2);
+      out.push([p1[0] + (p2[0] - p0[0]) / 6, p1[1] + (p2[1] - p0[1]) / 6, p2[0] - (p3[0] - p1[0]) / 6, p2[1] - (p3[1] - p1[1]) / 6, p2[0], p2[1]]);
+    }
+    return out;
+  };
+
+  // frame strip drawings (static single-line art from tools/panels.py)
+  panels.forEach((fig, i) => {
+    const s = fig.querySelector('svg');
+    (window.PANELS['p' + (i + 1)] || []).forEach(d => {
+      const p = document.createElementNS(NS, 'path'); p.setAttribute('d', d); p.setAttribute('pathLength', 1); s.appendChild(p);
+    });
+  });
+  // ---- single-stage landing scene (stage viewBox 0 0 1200 400), art from tools/scene.py
+  const SC = window.SCENE, G = SC.G, CX = SC.CX;
+  const $ = id => document.getElementById(id);
+  const mk = (g, d) => { const p = document.createElementNS(NS, 'path'); p.setAttribute('d', d); g.appendChild(p); return p; };
+  const hand1 = $('sc-hand1'), handL = $('sc-handL'), handR = $('sc-handR'), seedG = $('sc-seed'), canG = $('sc-can'), dropsG = $('sc-drops');
+  SC.hand1.forEach(d => mk(hand1, d)); SC.handL.forEach(d => mk(handL, d)); SC.handR.forEach(d => mk(handR, d));
+  SC.can.forEach(d => mk(canG, d));
+  const seedP = mk(seedG, SC.seed);
+  const SEED0 = [CX + 1, 283], SEED1 = [CX, G + 1];
+  const drops = [];
+  for (let i = 0; i < 7; i++) drops.push(mk(dropsG, SC.drop));
+  dropsG.style.opacity = 1;
+  const ground = $('sc-ground'), pile = $('sc-pile');
+  pile.style.display = 'none';
+  const smooth = p => p * p * (3 - 2 * p);
+  const eo = p => 1 - Math.pow(1 - p, 3), ei = p => p * p * p;
+  const seg = (t, a, b) => clamp((t - a) / (b - a), 0, 1);
+  const moundH = (x, m) => { const t = (x - (CX - 76)) / 152; return t <= 0 || t >= 1 ? 0 : 26 * m * Math.pow(Math.sin(Math.PI * t), 0.9); };
+  function groundD(m) {
+    let d = '';
+    for (let x = 20; x <= 1180; x += 6) {
+      const hole = 9 * Math.exp(-Math.pow((x - CX) / 16, 2)) * (1 - m);
+      d += (x === 20 ? 'M' : ' L') + x + ',' + f(G + hole - moundH(x, m));
+    }
+    return d;
+  }
+  const CAN_S = 1.25, CAN_T = [455, -8], TILT = -28;
+  const roseAt = a => {
+    const r = a * Math.PI / 180, vx = SC.rose[0] - SC.canPivot[0], vy = SC.rose[1] - SC.canPivot[1];
+    return [CAN_T[0] + CAN_S * (SC.canPivot[0] + vx * Math.cos(r) - vy * Math.sin(r)), CAN_T[1] + CAN_S * (SC.canPivot[1] + vx * Math.sin(r) + vy * Math.cos(r))];
+  };
+  const tr = (g, x, y, o, extra) => { g.setAttribute('transform', 'translate(' + f(x) + ',' + f(y) + ')' + (extra || '')); g.style.opacity = o; };
+  // in/out move: p goes 0 (off) -> 1 (on)
+  function scene(el) {
+    if (forceEnd || reduce || el >= SCENE_END) el = 1e9;
+    ground.style.strokeDasharray = 1; ground.style.strokeDashoffset = 1 - eo(seg(el, 0, 800));
+    // 1 drop the seed
+    const h1in = eo(seg(el, 300, 1300)), h1out = ei(seg(el, 1800, 2500)), h1 = h1in * (1 - h1out);
+    tr(hand1, -190 * (1 - h1in) - 170 * h1out, -200 * (1 - h1in) - 170 * h1out, h1);
+    const fall = ei(seg(el, 1550, 1950));
+    const m = smooth(seg(el, 3150, 3950));
+    const sx = SEED0[0] + (SEED1[0] - SEED0[0]) * fall, syy = SEED0[1] + (SEED1[1] - SEED0[1]) * fall;
+    tr(seedG, sx, syy, Math.min(seg(el, 900, 1300), 1 - seg(m, .35, .6)));
+    // 2 cover it
+    const hin = eo(seg(el, 2400, 3150)), hout = ei(seg(el, 3950, 4600)), push = smooth(seg(el, 3150, 3900)), hh = hin * (1 - hout);
+    tr(handL, -170 * (1 - hin) - 150 * hout + 22 * push, -150 * (1 - hin) - 150 * hout + 4 * push, hh);
+    tr(handR, 170 * (1 - hin) + 150 * hout - 22 * push, -150 * (1 - hin) - 150 * hout + 4 * push, hh);
+    ground.setAttribute('d', groundD(m));
+    // 3 water it
+    const cin = eo(seg(el, 4500, 5200)), cout = ei(seg(el, 7100, 7800)), cc = cin * (1 - cout);
+    const tilt = TILT * (smooth(seg(el, 5200, 5700)) - smooth(seg(el, 6750, 7250)));
+    tr(canG, CAN_T[0] + 280 * (1 - cin) + 240 * cout, CAN_T[1] - 70 * (1 - cin) - 120 * cout, cc,
+      ' scale(' + CAN_S + ') rotate(' + f(tilt) + ',' + SC.canPivot[0] + ',' + SC.canPivot[1] + ')');
+    const rose = roseAt(TILT);
+    drops.forEach((p, i) => {
+      const t0 = 5600 + i * 150, q = seg(el, t0, t0 + 420);
+      const x0 = rose[0] + (i - 3) * 3, y0 = rose[1] + 6 + (i % 2) * 3;
+      const x1 = CX, y1 = G - moundH(CX, 1) - 6;
+      const qq = q * q;
+      p.setAttribute('transform', 'translate(' + f(x0 + (x1 - x0) * q) + ',' + f(y0 + (y1 - y0) * qq) + ') scale(' + (1 - .4 * seg(q, .85, 1)) + ',' + (1 - .5 * seg(q, .85, 1)) + ')');
+      p.style.opacity = q > 0 && q < 1 ? 1 - seg(q, .85, 1) : 0;
+    });
+    return el >= SCENE_END;
+  }
+  let lastNudge = 0;
+  function poke() {
+    if (forceEnd) return;
+    const max = Math.max(0, root.scrollHeight - window.innerHeight);
+    if (window.scrollY < max - 4) return;
+    const now = performance.now();
+    if (now - lastNudge < 250) return;
+    lastNudge = now;
+    nudge.classList.remove('show'); void nudge.offsetWidth; nudge.classList.add('show');
+  }
+  window.addEventListener('wheel', e => { if (e.deltaY > 0) poke(); }, { passive: true });
+  window.addEventListener('keydown', e => { if (['ArrowDown', 'PageDown', ' ', 'Spacebar', 'End'].includes(e.key)) poke(); });
+  let ty0 = null;
+  window.addEventListener('touchstart', e => { ty0 = e.touches[0].clientY; }, { passive: true });
+  window.addEventListener('touchmove', e => { if (ty0 !== null && ty0 - e.touches[0].clientY > 12) { poke(); ty0 = null; } }, { passive: true });
+  nudge.addEventListener('animationend', () => nudge.classList.remove('show'));
+
+  // sprout: stage coords for the live scene, panel-4 coords (300x300) for the printed end state
+  const SPROUT_STAGE = [[600,168],[600,212],[600,236],[600,250],[588,241],[570,234],[550,236],[562,250],[584,255],[600,250],
+    [612,241],[630,234],[650,236],[638,250],[616,255],[600,252],[600,282],[600,314]];
+  // sprout in frame 4 (panel coords 300x300); part of the main line
+  const SPROUT = [[150,20],[150,90],[150,150],[150,168],[136,160],[118,156],[104,162],[114,173],[134,175],[150,168],
+    [166,161],[184,156],[198,162],[188,173],[166,175],[150,170],[150,192],[150,216]];
+
+  function build() {
+    const W = root.clientWidth;
+    const mobile = W < 900;
+    const s = mobile ? 1 : Math.min(1.3, Math.max(0.62, W / 1440));
+    root.style.setProperty('--s', s);
+    root.style.setProperty('--k', Math.min(1, (W - 84) / 390));
+    svg.setAttribute('width', 0); svg.setAttribute('height', 0);
+    docH = Math.max(root.scrollHeight, document.body.scrollHeight);
+    svg.setAttribute('width', W); svg.setAttribute('height', docH);
+    svg.setAttribute('viewBox', '0 0 ' + W + ' ' + docH);
+    const sy0 = window.scrollY;
+
+    // --- mango (same drawing as before, now centred above the lead form)
+    const slot = document.getElementById('slot').getBoundingClientRect();
+    const sc = slot.width / 680, ox = slot.left, oy = slot.top + sy0;
+    const P = (x, y) => f(ox + (x - 700) * sc) + ',' + f(oy + (y - 127) * sc);
+    const seg = a => 'C' + [0, 2, 4].map(i => P(a[i], a[i + 1])).join(' ');
+    const T0 = [705, 600], S0 = [1250, 215];
+    const ax = S0[0] - T0[0], ay = S0[1] - T0[1], AL = Math.hypot(ax, ay);
+    const au = [ax / AL, ay / AL], nu = [-au[1], au[0]];
+    const prof = t => Math.pow(Math.sin(Math.PI * Math.pow(t, 1.25)), 0.5);
+    const at = (t, v) => { const c = -34 * Math.pow(1 - t, 2); const u = t * AL; return [T0[0] + au[0] * u + nu[0] * (v + c), T0[1] + au[1] * u + nu[1] * (v + c)]; };
+    const dimple = at(0.985, 0);
+    const outline = [dimple];
+    for (let t = 0.93; t >= 0.04; t -= 0.07) outline.push(at(t, 215 * prof(t)));
+    outline.push(at(0.0, 0));
+    for (let t = 0.05; t <= 0.93; t += 0.07) outline.push(at(t, -185 * prof(t)));
+    const stemTop = [S0[0] + 14, S0[1] - 32];
+    const sPts = [dimple, at(0.84, -70), at(0.66, 10), at(0.48, 95), at(0.34, 185), at(0.26, 215 * prof(0.26) + 30)];
+    const exitPt = sPts[sPts.length - 1];
+    let d = 'M' + P(stemTop[0], stemTop[1]);
+    const leaf1 = [stemTop[0] + 20, stemTop[1] - 62, stemTop[0] + 92, stemTop[1] - 82, stemTop[0] + 138, stemTop[1] - 54];
+    const leaf2 = [stemTop[0] + 108, stemTop[1] - 6, stemTop[0] + 40, stemTop[1] + 18, stemTop[0], stemTop[1]];
+    const sSegs = cr(sPts);
+    [leaf1, leaf2, [stemTop[0] - 4, stemTop[1] + 14, dimple[0] + 4, dimple[1] - 12, dimple[0], dimple[1]]]
+      .concat(cr(outline.concat([dimple]))).concat(sSegs).forEach(a => { d += seg(a); });
+    const dMango = d;
+    const exit = P(exitPt[0], exitPt[1]).split(',').map(Number);
+    exitY = exit[1];
+    const lastSeg = sSegs[sSegs.length - 1];
+    const dirX = (lastSeg[4] - lastSeg[2]) * sc * 1.6, dirY = (lastSeg[5] - lastSeg[3]) * sc * 1.6;
+
+    // --- down the margin beside the wide form, then into the section column
+    const cx = mobile ? 30 : W / 2;
+    const fr = document.getElementById('contact-form').getBoundingClientRect();
+    const h1r = summit.querySelector('h1').getBoundingClientRect();
+    const fTop = h1r.top + sy0, fBot = fr.bottom + sy0;
+    const lm = mobile ? cx : Math.max(36, fr.left - 60);
+    nodes = Array.from(document.querySelectorAll('.node')).map(el => {
+      const c = el.querySelector('.copy');
+      const h2 = c.querySelector('h2').getBoundingClientRect();
+      return { el, copy: c, y: f(h2.top + sy0 + Math.min(30, h2.height / 2)), side: mobile ? 'right' : el.dataset.side, len: 0, g: null };
+    });
+    const y0 = nodes[0].y;
+    d += 'C' + f(exit[0] + dirX) + ',' + f(exit[1] + dirY) + ' ' + f(lm) + ',' + f(exit[1] + 40) + ' ' + f(lm) + ',' + f(Math.max(exit[1] + 90, fTop - 20));
+    d += 'L' + f(lm) + ',' + f(fBot + 30);
+    d += 'C' + f(lm) + ',' + f(fBot + 130) + ' ' + f(cx) + ',' + f(y0 - 230) + ' ' + f(cx) + ',' + f(y0 - 80);
+
+    const sway = mobile ? 14 : 64;
+    let sprout;
+    if (forceEnd) {
+      const p4 = panels[3].querySelector('svg').getBoundingClientRect();
+      const pk = p4.width / 300;
+      sprout = SPROUT.map(([x, y]) => [p4.left + x * pk, p4.top + sy0 + y * pk]);
+    } else {
+      const st = stage.querySelector('svg').getBoundingClientRect();
+      const k = st.width / 1200;
+      sprout = SPROUT_STAGE.map(([x, y]) => [st.left + x * k, st.top + sy0 + y * k]);
+      nudge.style.top = f(Math.max(4, (SPROUT_STAGE[0][1] - (mobile ? 108 : 72)) * k)) + 'px';
+    }
+    stemTopY = sprout[0][1];
+    let sign = 1;
+    nodes.forEach((n, i) => {
+      const last = i === nodes.length - 1;
+      if (!last) {
+        d += 'L' + f(cx) + ',' + f(n.y + 80);
+        const a0 = n.y + 80;
+        const nextY = nodes[i + 1].y - 80, gap = nextY - a0, mid = a0 + gap / 2, bx = cx + sway * sign;
+        d += 'C' + f(cx) + ',' + f(a0 + gap * .28) + ' ' + f(bx) + ',' + f(mid - gap * .2) + ' ' + f(bx) + ',' + f(mid);
+        d += 'C' + f(bx) + ',' + f(mid + gap * .2) + ' ' + f(cx) + ',' + f(nextY - gap * .28) + ' ' + f(cx) + ',' + f(nextY);
+        sign = -sign;
+        return;
+      }
+      // "Put down roots" is the first section above the sprout. Run up its
+      // right side, then return to the main line in the gap above the
+      // opening headline so the vine never crosses either block of text.
+      const box = n.copy.getBoundingClientRect();
+      const prevBox = nodes[i - 1].copy.getBoundingClientRect();
+      const plantBox = document.querySelector('.plant-copy').getBoundingClientRect();
+      const pad = mobile ? 12 : 28;
+      const maxX = W - (mobile ? 8 : 18);
+      let passX = Math.min(maxX, box.right + pad);
+      if (passX < box.right + 4) passX = Math.min(maxX, box.right + 4);
+      n.passX = passX;
+      const top = box.top + sy0;
+      const bot = box.bottom + sy0;
+      const plantTop = plantBox.top + sy0;
+      const arriveY = n.y - 80;
+      const clearY = prevBox.bottom + sy0 + 12;
+      const ceiling = top - 16;
+      let sweepY = arriveY;
+      const railStop = Math.min(Math.max(arriveY, clearY), Math.max(arriveY + 4, ceiling));
+      if (railStop > arriveY + 1) {
+        d += 'L' + f(cx) + ',' + f(railStop);
+        sweepY = railStop;
+      }
+      const yAtRight = Math.max(sweepY + 10, top + 2);
+      d += 'C' + f(cx + (passX - cx) * .25) + ',' + f(sweepY) + ' ' + f(passX) + ',' + f(sweepY) + ' ' + f(passX) + ',' + f(yAtRight);
+      const ySideBot = Math.max(bot + 8, yAtRight + 16);
+      d += 'L' + f(passX) + ',' + f(ySideBot);
+      const sx = sprout[0][0];
+      const gap = Math.max(28, plantTop - ySideBot);
+      const backY = ySideBot + Math.min(mobile ? 36 : 64, gap * 0.42);
+      d += 'C' + f(passX) + ',' + f(ySideBot + (backY - ySideBot) * .7) + ' ' + f(cx) + ',' + f(backY - 8) + ' ' + f(cx) + ',' + f(backY);
+      d += 'L' + f(cx) + ',' + f(Math.max(backY + 12, stemTopY - 30));
+      d += 'C' + f(cx) + ',' + f(stemTopY - 12) + ' ' + f(sx) + ',' + f(stemTopY - 8) + ' ' + f(sx) + ',' + f(stemTopY);
+    });
+    const dToStem = d;
+    cr(sprout).forEach(a => { d += 'C' + f(a[0]) + ',' + f(a[1]) + ' ' + f(a[2]) + ',' + f(a[3]) + ' ' + f(a[4]) + ',' + f(a[5]); });
+    line.setAttribute('d', d);
+    total = line.getTotalLength();
+    const tmp = document.createElementNS(NS, 'path'); svg.appendChild(tmp);
+    tmp.setAttribute('d', dMango); L0 = tmp.getTotalLength();
+    tmp.setAttribute('d', dToStem); Lstem = tmp.getTotalLength();
+    svg.removeChild(tmp);
+    line.style.strokeWidth = mobile ? 3.6 : 5;
+    line.style.strokeDasharray = total + ' ' + total;
+
+    // y lookup for the vine part (monotone downward between the mango exit and the sprout)
+    ys = [];
+    for (let i = 0; i <= SAMPLES; i++) ys.push(line.getPointAtLength(L0 + (Lstem - L0) * i / SAMPLES).y);
+    for (let i = 1; i < ys.length; i++) if (ys[i] < ys[i - 1]) ys[i] = ys[i - 1];
+    nodes.forEach(n => { n.len = lenAtY(n.y); });
+
+    while (leavesG.firstChild) leavesG.removeChild(leavesG.firstChild);
+    const ls = mobile ? .26 : 1;
+    nodes.forEach((n, i) => {
+      const g = document.createElementNS(NS, 'g');
+      g.setAttribute('class', 'leaf');
+      let flip = n.side === 'left' ? -1 : 1;
+      let rot = i % 2 ? -22 : -10;
+      let lsc = ls;
+      let ax = cx, ay = n.y;
+      if (n.passX) {
+        ax = n.passX;
+        ay = n.copy.getBoundingClientRect().top + sy0 + 6;
+        flip = 1;
+        rot = -78;
+        lsc = mobile ? 0.32 : 0.62;
+      }
+      g.setAttribute('transform', 'translate(' + f(ax) + ',' + f(ay) + ') scale(' + (flip * lsc) + ',' + lsc + ') rotate(' + rot + ')');
+      const o = document.createElementNS(NS, 'path');
+      o.setAttribute('d', 'M0,0 C26,-46 96,-58 156,-8 C100,38 30,44 0,0 Z'); o.setAttribute('pathLength', 1);
+      const v = document.createElementNS(NS, 'path');
+      v.setAttribute('d', 'M6,0 C50,-4 96,-6 132,-8'); v.setAttribute('pathLength', 1); v.setAttribute('class', 'vein');
+      if (mobile) { o.style.strokeWidth = v.style.strokeWidth = 5.5; }
+      g.appendChild(o); g.appendChild(v); leavesG.appendChild(g); n.g = g;
+    });
+    ready = true;
+    if (!forceEnd && (firstBuild || !userMoved)) window.scrollTo(0, root.scrollHeight);
+    root.classList.remove('pre');
+    firstBuild = false;
+  }
+
+  function lenAtY(y) {
+    if (y <= ys[0]) return L0;
+    if (y >= ys[ys.length - 1]) return Lstem;
+    let lo = 0, hi = ys.length - 1;
+    while (lo < hi) { const m = (lo + hi) >> 1; if (ys[m] < y) lo = m + 1; else hi = m; }
+    return L0 + (Lstem - L0) * lo / SAMPLES;
+  }
+
+  function frame(t) {
+    requestAnimationFrame(frame);
+    if (!ready) return;
+    if (t0 === null) t0 = t;
+    const el = t - t0;
+    const dt = Math.min(100, t - (last || t)); last = t;
+    const Lsprout = total - Lstem;
+    const sy = window.scrollY, vh = window.innerHeight;
+    const max = Math.max(1, docH - vh);
+    const scrolled = max - sy > 30;
+    panels.forEach(p => p.classList.toggle('in', forceEnd));
+    const done = scene(el);
+    const intro = Lsprout * ((reduce || done) ? 1 : ease(clamp((el - SPROUT_AT) / SPROUT_MS, 0, 1)));
+    const c = (stemTopY - 4 - max) / vh;
+    const headY = sy + c * vh * (sy / max);
+    let target = 0;
+    if (headY < stemTopY) {
+      if (headY > exitY) target = total - lenAtY(headY);
+      else {
+        const Sx = exitY / (1 + c * vh / max);
+        target = total - L0 + L0 * clamp((Sx - sy) / Math.max(1, Sx - 2), 0, 1);
+      }
+    }
+    if (scrolled) target = Math.max(target, Lsprout);
+    target = Math.max(target, intro);
+    if (forceEnd) D = total; else if ((!done && !scrolled) || (reduce && D < intro)) D = Math.max(D, intro); else {
+      D += (target - D) * (1 - Math.exp(-dt / 110));
+      if (Math.abs(target - D) < .4) D = target;
+    }
+    line.style.opacity = D < 1 ? 0 : 1;
+    line.style.strokeDashoffset = -(total - D);
+    if (D > 1 && D < total - 1) {
+      const pt = line.getPointAtLength(total - D);
+      head.setAttribute('cx', pt.x); head.setAttribute('cy', pt.y); head.style.opacity = 1;
+      head.setAttribute('r', root.clientWidth < 900 ? 5 : 7);
+    } else head.style.opacity = 0;
+    nodes.forEach(n => {
+      const on = forceEnd || D >= total - n.len + 6;
+      n.g.classList.toggle('in', on); n.copy.classList.toggle('in', on);
+    });
+    summit.classList.toggle('in', forceEnd || D >= total - L0 * 0.75);
+  }
+
+  const form = document.getElementById('contact-form');
+  const formNote = document.getElementById('form-note');
+  form.addEventListener('submit', e => {
+    e.preventDefault();
+    if (!form.checkValidity()) { form.reportValidity(); return; }
+    formNote.innerHTML = 'Thanks — this preview keeps your note here and does not send it. Write us at <a href="mailto:contact@madmangomarketing.com">contact@madmangomarketing.com</a>.';
+    formNote.hidden = false;
+    form.reset();
+    formNote.scrollIntoView({ block: 'center', behavior: 'smooth' });
+  });
+  ['wheel', 'touchstart', 'keydown', 'mousedown'].forEach(ev => window.addEventListener(ev, () => { userMoved = true; }, { passive: true }));
+  window.__lineMango = { rebuild: build, info: () => ({ D, Lsprout: total - Lstem, L0, Lstem, total, exitY, stemTopY, docH, nodes: nodes.map(n => [n.y, Math.round(n.len)]) }) };
+  const start = () => { build(); requestAnimationFrame(frame); };
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(start); else window.addEventListener('load', start);
+  let rt; window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(build, 120); });
+  window.addEventListener('load', () => setTimeout(build, 200));
+})();
