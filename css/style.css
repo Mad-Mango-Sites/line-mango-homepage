@@ -74,10 +74,11 @@ blockquote cite{display:block;margin-top:8px;font-style:normal;font-size:13px;fo
 .featured-logo.mark-roundtable{height:34px}
 .featured-logo.mark-seoptimer{height:28px}
 @media (max-width:900px){
-  .featured-logo{height:24px}
-  .featured-logo.mark-roundtable{height:26px}
-  .featured-logo.mark-seoptimer{height:22px}
-  .featured-row{gap:6px 12px}
+  .featured-row{flex-wrap:nowrap;justify-content:space-between;gap:8px}
+  .featured-item{flex-shrink:0}
+  .featured-logo{height:20px}
+  .featured-logo.mark-roundtable{height:18px}
+  .featured-logo.mark-seoptimer{height:18px}
 }
 @media (prefers-reduced-motion:reduce){.reviews-track{transition:none}}
 ul{list-style:none;margin-top:10px}
