@@ -45,11 +45,5 @@
   });
   window.addEventListener('pointercancel', () => { dragging = false; startX = null; });
 
-  root.querySelectorAll('.featured-logo').forEach((img) => {
-    const file = img.getAttribute('data-file');
-    if (!file) return;
-    img.dataset.src = 'assets/featured/' + file + '.png';
-  });
-
   show(0);
 })();

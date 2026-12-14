@@ -95,12 +95,17 @@ blockquote cite{display:block;margin-top:8px;font-style:normal;font-size:13px;fo
 .rev-arrow:focus-visible{outline:2px solid var(--orange);outline-offset:2px;border-radius:50%}
 .featured{margin-top:16px}
 .featured-label{margin:0 0 8px;font-size:11px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--mute)}
-.featured-row{display:flex;flex-wrap:wrap;gap:8px}
-.featured-item{display:inline-flex;align-items:center;min-height:36px;padding:6px 12px;border:1.5px solid var(--orange);border-radius:999px;color:var(--orange-deep);font-size:11px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;line-height:1.2}
-.featured-item:hover{background:var(--orange);color:#fff}
-.featured-logo:not([src]){display:none}
-.featured-logo[src]{height:22px;width:auto;display:block}
-.featured-item:has(.featured-logo[src]) .featured-name{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.featured-row{display:flex;flex-wrap:wrap;align-items:center;gap:12px 20px}
+.featured-item{display:inline-flex;align-items:center;line-height:0}
+.featured-item:hover{opacity:.72}
+.featured-logo{height:60px;width:auto;display:block}
+@media (min-width:901px){
+  #s-proof .featured-row{flex-wrap:nowrap;width:max-content;margin-left:100%;transform:translateX(-100%)}
+}
+@media (max-width:900px){
+  .featured-logo{height:40px}
+  .featured-row{gap:10px 14px}
+}
 @media (prefers-reduced-motion:reduce){.reviews-track{transition:none}}
 ul{list-style:none;margin-top:10px}
 li{position:relative;padding:0 0 0 18px;margin-top:8px;font-size:16px;line-height:1.55;color:var(--mute)}
