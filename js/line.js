@@ -21,6 +21,8 @@
 
   let total = 0, L0 = 0, Lstem = 0, ys = [], nodes = [], docH = 0, exitY = 0, stemTopY = 0;
   let D = 0, t0 = null, last = 0, ready = false, userMoved = false, firstBuild = true;
+  let sequence = [], revealCursor = 0, revealStartedAt = 0;
+  const REVEAL_MS = 1100;
   const ease = p => p < .5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2;
   const f = n => Math.round(n * 10) / 10;
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -303,11 +305,51 @@
       v.setAttribute('d', 'M6,0 C50,-4 96,-6 132,-8'); v.setAttribute('pathLength', 1); v.setAttribute('class', 'vein');
       if (mobile) { o.style.strokeWidth = v.style.strokeWidth = 5.5; }
       g.appendChild(o); g.appendChild(v); leavesG.appendChild(g); n.g = g;
+      n.ax = ax;
+      n.ay = ay;
+      n.leafTop = g.getBoundingClientRect().top + sy0;
+    });
+    nodes.forEach(n => { n.len = lenAbove(n.ax, n.ay, n.leafTop); });
+    const summitLen = lenNear(lm, summit.querySelector('h1').getBoundingClientRect().top + sy0);
+    sequence = nodes.slice().reverse().concat([{ copy: summit, g: null, len: summitLen }]);
+    revealCursor = 0;
+    revealStartedAt = 0;
+    sequence.forEach(item => {
+      item.copy.classList.remove('in');
+      if (item.g) item.g.classList.remove('in');
     });
     ready = true;
     if (!forceEnd && (firstBuild || !userMoved)) window.scrollTo(0, root.scrollHeight);
     root.classList.remove('pre');
     firstBuild = false;
+  }
+
+  function lenNear(x, y) {
+    let best = 0, bestD = Infinity;
+    const steps = 900;
+    for (let i = 0; i <= steps; i++) {
+      const len = total * i / steps;
+      const p = line.getPointAtLength(len);
+      const dx = p.x - x, dy = p.y - y, dd = dx * dx + dy * dy;
+      if (dd < bestD) { bestD = dd; best = len; }
+    }
+    return best;
+  }
+
+  // Walk from the leaf's anchor up the vine (toward length 0) until the tip
+  // would clear the top of the leaf. Stay on the local stretch of the path.
+  function lenAbove(ax, ay, yTop) {
+    const anchor = lenNear(ax, ay);
+    let best = anchor;
+    for (let i = 1; i <= 80; i++) {
+      const len = anchor - i * 4;
+      if (len <= 0) break;
+      const p = line.getPointAtLength(len);
+      if (Math.abs(p.x - ax) > 160 && Math.abs(p.y - ay) > 180) break;
+      best = len;
+      if (p.y <= yTop + 2) break;
+    }
+    return best;
   }
 
   function lenAtY(y) {
@@ -355,16 +397,27 @@
       head.setAttribute('r', root.clientWidth < 900 ? 5 : 7);
     } else head.style.opacity = 0;
     const noteShown = formNote && !formNote.hidden;
-    nodes.forEach(n => {
-      // Early trigger: once the heading reaches the viewport (top 86%), not when the vine arrives.
-      // Skip headings still above the screen, or the fade finishes before they are seen.
-      const on = forceEnd || (n.y > sy - 28 && n.y < sy + vh * 0.86);
-      if (n.g) n.g.classList.toggle('in', on);
-      n.copy.classList.toggle('in', on);
-    });
-    const summitBox = summit.getBoundingClientRect();
-    const summitSeen = summitBox.bottom > 24 && summitBox.top < vh * 0.9;
-    summit.classList.toggle('in', forceEnd || noteShown || summitSeen || D >= total - L0 * 0.75);
+    if (noteShown) summit.classList.add('in');
+    // Sections and their leaves open from the sprout upward, one at a time.
+    // A section may start only after the vine head has passed its leaf and the
+    // previous fade (0.3s delay + 0.8s) has finished, so a fast scroll queues them.
+    if (reduce || forceEnd) {
+      sequence.forEach(item => {
+        item.copy.classList.add('in');
+        if (item.g) item.g.classList.add('in');
+      });
+      revealCursor = sequence.length;
+    } else if (revealCursor < sequence.length) {
+      const item = sequence[revealCursor];
+      const prevDone = revealCursor === 0 || (t - revealStartedAt >= REVEAL_MS);
+      const passed = D >= total - item.len;
+      if (prevDone && passed) {
+        item.copy.classList.add('in');
+        if (item.g) item.g.classList.add('in');
+        revealStartedAt = t;
+        revealCursor++;
+      }
+    }
   }
 
   const form = document.getElementById('contact-form');
