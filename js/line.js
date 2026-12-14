@@ -337,11 +337,14 @@
       head.setAttribute('cx', pt.x); head.setAttribute('cy', pt.y); head.style.opacity = 1;
       head.setAttribute('r', root.clientWidth < 900 ? 5 : 7);
     } else head.style.opacity = 0;
+    const noteShown = formNote && !formNote.hidden;
     nodes.forEach(n => {
-      const on = forceEnd || D >= total - n.len + 6;
+      const on = forceEnd || n.y < sy + vh * 0.86;
       n.g.classList.toggle('in', on); n.copy.classList.toggle('in', on);
     });
-    summit.classList.toggle('in', forceEnd || D >= total - L0 * 0.75);
+    const summitBox = summit.getBoundingClientRect();
+    const summitSeen = summitBox.bottom > 24 && summitBox.top < vh * 0.9;
+    summit.classList.toggle('in', forceEnd || noteShown || summitSeen || D >= total - L0 * 0.75);
   }
 
   const form = document.getElementById('contact-form');
@@ -352,7 +355,7 @@
     formNote.innerHTML = 'Thanks — this preview keeps your note here and does not send it. Write us at <a href="mailto:contact@madmangomarketing.com">contact@madmangomarketing.com</a>.';
     formNote.hidden = false;
     form.reset();
-    formNote.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    summit.classList.add('in');
   });
   ['wheel', 'touchstart', 'keydown', 'mousedown'].forEach(ev => window.addEventListener(ev, () => { userMoved = true; }, { passive: true }));
   window.__lineMango = { rebuild: build, info: () => ({ D, Lsprout: total - Lstem, L0, Lstem, total, exitY, stemTopY, docH, nodes: nodes.map(n => [n.y, Math.round(n.len)]) }) };
