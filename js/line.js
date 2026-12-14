@@ -356,8 +356,11 @@
     } else head.style.opacity = 0;
     const noteShown = formNote && !formNote.hidden;
     nodes.forEach(n => {
-      const on = forceEnd || n.y < sy + vh * 0.86;
-      n.g.classList.toggle('in', on); n.copy.classList.toggle('in', on);
+      // Early trigger: once the heading reaches the viewport (top 86%), not when the vine arrives.
+      // Skip headings still above the screen, or the fade finishes before they are seen.
+      const on = forceEnd || (n.y > sy - 28 && n.y < sy + vh * 0.86);
+      if (n.g) n.g.classList.toggle('in', on);
+      n.copy.classList.toggle('in', on);
     });
     const summitBox = summit.getBoundingClientRect();
     const summitSeen = summitBox.bottom > 24 && summitBox.top < vh * 0.9;
