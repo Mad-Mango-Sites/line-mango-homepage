@@ -163,7 +163,14 @@
     <a href="#top" class="on">Home</a>
     <a href="#s-proof">About Us</a>
     <a href="seo/">SEO</a>
-    <a href="#s-focus">Other Services</a>
+    <div class="menu-drop" data-menu="other-services">
+      <button type="button" class="menu-drop-btn" aria-expanded="false" aria-haspopup="true" aria-controls="other-services">Other Services</button>
+      <ul class="menu-pop" id="other-services">
+        <li><a href="services/content-creation/">SEO Content Creation</a></li>
+        <li><a href="services/backlink-building/">SEO Backlink Building</a></li>
+        <li><a href="services/ai-seo-agents/">AI SEO Agent Team</a></li>
+      </ul>
+    </div>
     <a href="#">Blog</a>
     <a class="pill" href="#contact">Contact Us</a>
   </nav>
@@ -172,5 +179,6 @@
 <script src="js/scene.js"></script>
 <script src="js/line.js"></script>
 <script src="js/reviews.js"></script>
+<script src="js/menu.js"></script>
 </body>
 </html>
