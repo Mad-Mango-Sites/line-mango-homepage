@@ -143,35 +143,23 @@
     svg.setAttribute('viewBox', '0 0 ' + W + ' ' + docH);
     const sy0 = window.scrollY;
 
-    // --- mango (same drawing as before, now centred above the lead form)
+    // Same drawing as assets/mango.svg. The inner curve stops where its round cap meets the outline.
+    const MANGO = 'M1264 183C1284 121 1356 101 1402 129C1372 177 1304 201 1264 183C1260 197 1245.8 208.8 1241.8 220.8C1247.5 239.5 1272.7 304 1276.1 332.9C1279.5 361.8 1268.3 375.8 1262.2 394.2C1256.2 412.7 1248.3 428.4 1239.8 443.5C1231.4 458.5 1221.8 472 1211.7 484.5C1201.5 497.1 1190.4 508.4 1178.7 518.9C1167.1 529.4 1154.7 538.8 1141.7 547.4C1128.7 556 1115 563.6 1100.8 570.5C1086.6 577.4 1071.8 583.4 1056.5 588.7C1041.2 594 1025.3 598.5 1008.9 602.4C992.6 606.2 975.7 609.3 958.3 611.6C940.9 614 923.1 615.7 904.6 616.6C886.2 617.5 867.4 617.9 847.7 617C828 616.1 813.6 618.8 786.5 611.3C759.5 603.9 702.2 588.4 685.4 572.2C668.5 556.1 682.2 533 685.5 514.5C688.8 496.1 697.8 478 705.1 461.4C712.5 444.8 720.9 429.8 729.5 415C738.1 400.2 747.3 386.2 756.7 372.6C766.2 359 776.1 345.9 786.3 333.4C796.5 320.9 807.1 308.9 818 297.4C829 286 840.4 275.1 852.2 264.8C863.9 254.5 876.1 244.7 888.8 235.6C901.4 226.6 914.5 218.1 928.1 210.4C941.8 202.7 955.8 195.6 970.5 189.4C985.2 183.2 1000.4 177.7 1016.3 173.3C1032.2 168.9 1048.6 165.1 1066.1 162.8C1083.6 160.6 1091.9 150.2 1121.2 159.9C1150.5 169.6 1221.7 210.6 1241.8 220.8C1221.8 220.4 1150.8 197 1121.9 218.7C1093 240.4 1085.8 306.4 1068.2 350.9C1050.6 395.3 1029.4 442.4 1016.1 485.3C1003.7 525.4 1000.7 575.4 990.7 602.7';
     const slot = document.getElementById('slot').getBoundingClientRect();
     const sc = slot.width / 680, ox = slot.left, oy = slot.top + sy0;
     const P = (x, y) => f(ox + (x - 700) * sc) + ',' + f(oy + (y - 127) * sc);
-    const seg = a => 'C' + [0, 2, 4].map(i => P(a[i], a[i + 1])).join(' ');
-    const T0 = [705, 600], S0 = [1250, 215];
-    const ax = S0[0] - T0[0], ay = S0[1] - T0[1], AL = Math.hypot(ax, ay);
-    const au = [ax / AL, ay / AL], nu = [-au[1], au[0]];
-    const prof = t => Math.pow(Math.sin(Math.PI * Math.pow(t, 1.25)), 0.5);
-    const at = (t, v) => { const c = -34 * Math.pow(1 - t, 2); const u = t * AL; return [T0[0] + au[0] * u + nu[0] * (v + c), T0[1] + au[1] * u + nu[1] * (v + c)]; };
-    const dimple = at(0.985, 0);
-    const outline = [dimple];
-    for (let t = 0.93; t >= 0.04; t -= 0.07) outline.push(at(t, 215 * prof(t)));
-    outline.push(at(0.0, 0));
-    for (let t = 0.05; t <= 0.93; t += 0.07) outline.push(at(t, -185 * prof(t)));
-    const stemTop = [S0[0] + 14, S0[1] - 32];
-    const sPts = [dimple, at(0.84, -70), at(0.66, 10), at(0.48, 95), at(0.34, 185), at(0.26, 215 * prof(0.26) + 30)];
-    const exitPt = sPts[sPts.length - 1];
-    let d = 'M' + P(stemTop[0], stemTop[1]);
-    const leaf1 = [stemTop[0] + 20, stemTop[1] - 62, stemTop[0] + 92, stemTop[1] - 82, stemTop[0] + 138, stemTop[1] - 54];
-    const leaf2 = [stemTop[0] + 108, stemTop[1] - 6, stemTop[0] + 40, stemTop[1] + 18, stemTop[0], stemTop[1]];
-    const sSegs = cr(sPts);
-    [leaf1, leaf2, [stemTop[0] - 4, stemTop[1] + 14, dimple[0] + 4, dimple[1] - 12, dimple[0], dimple[1]]]
-      .concat(cr(outline.concat([dimple]))).concat(sSegs).forEach(a => { d += seg(a); });
+    const tokens = MANGO.match(/[MC]|-?\d*\.?\d+/g);
+    let d = '', ti = 0;
+    while (ti < tokens.length) {
+      if (tokens[ti] === 'M' || tokens[ti] === 'C') { d += tokens[ti]; ti++; continue; }
+      d += P(+tokens[ti], +tokens[ti + 1]);
+      ti += 2;
+      if (ti < tokens.length && tokens[ti] !== 'M' && tokens[ti] !== 'C') d += ' ';
+    }
     const dMango = d;
-    const exit = P(exitPt[0], exitPt[1]).split(',').map(Number);
+    const exit = P(990.7, 602.7).split(',').map(Number);
     exitY = exit[1];
-    const lastSeg = sSegs[sSegs.length - 1];
-    const dirX = (lastSeg[4] - lastSeg[2]) * sc * 1.6, dirY = (lastSeg[5] - lastSeg[3]) * sc * 1.6;
+    const dirX = (990.7 - 1000.7) * sc * 1.6, dirY = (602.7 - 575.4) * sc * 1.6;
 
     // --- down the margin beside the wide form, then into the section column
     const cx = mobile ? 30 : W / 2;
