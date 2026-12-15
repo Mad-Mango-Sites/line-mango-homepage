@@ -7,12 +7,13 @@
   var onSeo = /\/seo\/$/.test(path);
   var onAbout = /\/about-us\/$/.test(path);
   var onContact = /\/contact\/$/.test(path);
-  var onHome = !onSeo && !svc && !onAbout && !onContact;
+  var onBlog = /\/blog\//.test(path);
+  var onHome = !onSeo && !svc && !onAbout && !onContact && !onBlog;
   var home = onHome ? '#top' : base;
   var about = onAbout ? './' : base + 'about-us/';
   var contact = onContact ? './' : base + 'contact/';
   var seo = onSeo ? './' : base + 'seo/';
-  var blog = onHome ? '#' : base + '#';
+  var blog = base + 'blog/';
 
   function item(href, label, on) {
     return '<a href="' + href + '"' + (on ? ' class="on" aria-current="page"' : '') + '>' + label + '</a>';
@@ -51,7 +52,7 @@
           svcLink('ai-seo-agents', 'AI SEO Agent Team') +
         '</ul>' +
       '</div>' +
-      item(blog, 'Blog', false) +
+      item(blog, 'Blog', onBlog) +
       '<a class="pill" href="' + contact + '"' + (onContact ? ' aria-current="page"' : '') + '>Contact Us</a>' +
     '</nav>' +
     '<button type="button" class="nav-burger" aria-expanded="false" aria-controls="nav-overlay" aria-label="Open menu">' +
@@ -74,7 +75,7 @@
         svcLink('backlink-building', 'SEO Backlink Building') +
         svcLink('ai-seo-agents', 'AI SEO Agent Team') +
       '</ul>' +
-      item(blog, 'Blog', false) +
+      item(blog, 'Blog', onBlog) +
       item(contact, 'Contact Us', onContact) +
     '</nav>';
 
