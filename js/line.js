@@ -229,16 +229,20 @@
         let passX = Math.min(maxX, right + pad);
         if (passX < right + 8) passX = Math.min(maxX, right + 8);
         n.passX = passX;
-        const top = box.top + sy0;
-        const bot = box.bottom + sy0;
-        const above = top - 16;
-        const lineY = bot + 18;
+        // .copy is translated up until it reveals. Measure where it rests.
+        let shift = 0;
+        const tr = getComputedStyle(n.copy).transform;
+        if (tr && tr !== 'none') shift = new DOMMatrix(tr).m42;
+        const top = box.top - shift + sy0;
+        const bot = box.bottom - shift + sy0;
+        const above = top - 22;
+        const lineY = bot + 42;
         n.lineY = lineY;
         const gutter = 6;
-        // Corner into the right gutter beside the heading, then the horizontal
-        // line runs under the paragraph. The copy sits above that line.
+        // Corner into the right gutter above the heading. The only long
+        // horizontal line is under the paragraph, with a clear gap.
         d += 'L' + f(cx) + ',' + f(above);
-        d += 'C' + f(cx) + ',' + f(top + 24) + ' ' + f(passX) + ',' + f(above) + ' ' + f(passX) + ',' + f(top + 10);
+        d += 'C' + f(cx + (passX - cx) * .55) + ',' + f(above) + ' ' + f(passX) + ',' + f(above) + ' ' + f(passX) + ',' + f(above + 16);
         d += 'L' + f(passX) + ',' + f(lineY);
         d += 'L' + f(gutter) + ',' + f(lineY);
         d += 'L' + f(passX) + ',' + f(lineY);
@@ -308,10 +312,11 @@
         rot = -78;
         lsc = mobile ? 0.32 : 0.62;
       } else if ((n.copy.querySelector('h2') || {}).textContent && n.copy.querySelector('h2').textContent.indexOf('Strengthen it with backlinks') === 0) {
-        // Stand it off the vertical vine, same angle as the roots leaf, base on the line.
-        ax = cx - 26;
+        // Same angle as the roots leaf. Shift it off the vertical vine so the
+        // line meets the base and does not run through the body.
         rot = -78;
-        flip = -1;
+        flip = 1;
+        ax = cx + 32 * lsc;
       }
       g.setAttribute('transform', 'translate(' + f(ax) + ',' + f(ay) + ') scale(' + (flip * lsc) + ',' + lsc + ') rotate(' + rot + ')');
       const o = document.createElementNS(NS, 'path');
@@ -322,10 +327,12 @@
       g.appendChild(o); g.appendChild(v); leavesG.appendChild(g); n.g = g;
       n.ax = ax;
       n.ay = ay;
+      n.anchorLen = 0;
       n.leafTop = g.getBoundingClientRect().top + sy0;
     });
     nodes.forEach(n => {
-      n.leafLen = lenAbove(n.ax, n.ay, n.leafTop);
+      n.anchorLen = lenNear(n.ax, n.ay);
+      n.leafLen = n.anchorLen;
       n.len = n.leafLen;
     });
     // The opening section starts when the vine reaches the heading, not after
@@ -333,7 +340,10 @@
     if (nodes.length) {
       const roots = nodes[nodes.length - 1];
       const rb = roots.copy.getBoundingClientRect();
-      roots.len = lenNear(roots.ax, rb.bottom + sy0);
+      let rdy = 0;
+      const rtr = getComputedStyle(roots.copy).transform;
+      if (rtr && rtr !== 'none') rdy = new DOMMatrix(rtr).m42;
+      roots.len = lenNear(roots.ax, rb.bottom - rdy + sy0);
     }
     const summitLen = lenNear(lm, summit.querySelector('h1').getBoundingClientRect().top + sy0);
     sequence = nodes.slice().reverse().concat([{ copy: summit, g: null, len: summitLen }]);
@@ -446,10 +456,12 @@
         revealCursor++;
       }
     }
-    // Leaves follow the vine in both directions: hide again once it retracts.
+    // Leaves follow the drawn tip in both directions. The tip moves toward
+    // length 0 as the vine grows, and back toward the sprout when it retracts.
+    const headLen = total - D;
     sequence.forEach(item => {
-      if (!item.g || item.leafLen == null) return;
-      const passed = forceEnd || reduce || D >= total - item.leafLen;
+      if (!item.g || item.anchorLen == null) return;
+      const passed = forceEnd || reduce || headLen <= item.anchorLen + 4;
       const textOn = item.copy.classList.contains('in');
       item.g.classList.toggle('in', !!passed && (textOn || forceEnd || reduce));
     });
