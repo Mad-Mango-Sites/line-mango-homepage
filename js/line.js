@@ -267,28 +267,30 @@
       d += 'C' + f(passX) + ',' + f(yPast + 36) + ' ' + f(sx) + ',' + f(Math.max(yPast + 24, stemTopY - 28)) + ' ' + f(sx) + ',' + f(stemTopY);
     }
     let sign = 1;
-    if (!mobile) nodes.forEach((n, i) => {
-      const last = i === nodes.length - 1;
-      const box = restBox(n.copy);
-      if (!last) {
-        const nextBox = restBox(nodes[i + 1].copy);
-        const a0 = Math.max(n.y, box.bottom + 24);
-        const nextY = Math.min(nodes[i + 1].y, nextBox.top - 24);
-        const gap = Math.max(36, nextY - a0);
-        const mid = a0 + gap / 2;
-        const bx = cx + sway * sign;
-        d += 'L' + f(cx) + ',' + f(a0);
-        d += 'C' + f(cx) + ',' + f(a0 + gap * .28) + ' ' + f(bx) + ',' + f(mid - gap * .2) + ' ' + f(bx) + ',' + f(mid);
-        d += 'C' + f(bx) + ',' + f(mid + gap * .2) + ' ' + f(cx) + ',' + f(nextY - gap * .28) + ' ' + f(cx) + ',' + f(nextY);
+    if (!mobile) {
+      // One downward curve per section. Control points stay between the
+      // endpoints so the stroke cannot reverse into a diagonal or a triangle.
+      let yCur = nodes[0].y - 80;
+      const bulge = (y0, y1, side) => {
+        const gap = y1 - y0;
+        const mid = y0 + gap / 2;
+        const bx = cx + sway * side;
+        d += 'C' + f(cx) + ',' + f(y0 + gap * .34) + ' ' + f(bx) + ',' + f(mid - gap * .08) + ' ' + f(bx) + ',' + f(mid);
+        d += 'C' + f(bx) + ',' + f(mid + gap * .08) + ' ' + f(cx) + ',' + f(y1 - gap * .3) + ' ' + f(cx) + ',' + f(y1);
+      };
+      nodes.forEach(n => {
+        const box = restBox(n.copy);
+        const floor = Math.max(yCur + 48, box.bottom + 28);
+        bulge(yCur, floor, sign);
         sign = -sign;
-        return;
-      }
+        yCur = floor;
+      });
       const plant = restBox(document.querySelector('.plant-copy'));
-      const yPast = Math.max(box.bottom + 36, plant.top - 28);
-      d += 'L' + f(cx) + ',' + f(yPast);
+      const yPast = Math.max(yCur + 36, plant.top - 28);
+      if (yPast > yCur + 8) bulge(yCur, yPast, sign);
       const sx = sprout[0][0];
-      d += 'C' + f(cx) + ',' + f(yPast + 48) + ' ' + f(sx) + ',' + f(Math.max(yPast + 24, stemTopY - 36)) + ' ' + f(sx) + ',' + f(stemTopY);
-    });
+      d += 'C' + f(cx) + ',' + f(yPast + 36) + ' ' + f(sx) + ',' + f(Math.max(yPast + 16, stemTopY - 36)) + ' ' + f(sx) + ',' + f(stemTopY);
+    }
     const dToStem = d;
     cr(sprout).forEach(a => { d += 'C' + f(a[0]) + ',' + f(a[1]) + ' ' + f(a[2]) + ',' + f(a[3]) + ' ' + f(a[4]) + ',' + f(a[5]); });
     line.setAttribute('d', d);
@@ -461,10 +463,9 @@
     } else head.style.opacity = 0;
     const noteShown = formNote && !formNote.hidden;
     if (noteShown) summit.classList.add('in');
-    // Heading and paragraph are one block. Show them when the text is on screen
-    // and has reached the middle of the viewport, or as soon as it enters from
-    // the top. Hide when it has fully left either edge, and replay the fade
-    // the next time it comes back.
+    // Heading and paragraph are one block. Keep them shown for as long as any
+    // part is inside the viewport, and hide only after they have fully left
+    // either edge. Coming back in from the top or the bottom replays the fade.
     const textBox = el => {
       const r = el.getBoundingClientRect();
       let dy = 0;
@@ -476,9 +477,7 @@
     const headLen = total - D;
     sequence.forEach(item => {
       const box = textBox(item.copy);
-      const off = box.bottom <= 0 || box.top >= vh;
-      const fromTop = box.top < vh * 0.15;
-      const show = forceEnd || reduce || (!off && (fromTop || box.top <= vh * 0.62));
+      const show = forceEnd || reduce || (box.bottom > 0 && box.top < vh);
       if (show && !item.wasIn) {
         item.copy.classList.remove('in');
         void item.copy.offsetWidth;
