@@ -21,6 +21,7 @@
 
   let total = 0, L0 = 0, Lstem = 0, ys = [], nodes = [], docH = 0, exitY = 0, stemTopY = 0;
   let D = 0, t0 = null, last = 0, ready = false, userMoved = false, firstBuild = true;
+  let lastScrollY = null, lockedVh = window.innerHeight;
   let sequence = [], revealCursor = 0, revealStartedAt = 0;
   const REVEAL_MS = 1100;
   const ease = p => p < .5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2;
@@ -396,15 +397,23 @@
     const el = t - t0;
     const dt = Math.min(100, t - (last || t)); last = t;
     const Lsprout = total - Lstem;
-    const sy = window.scrollY, vh = window.innerHeight;
+    const sy = window.scrollY;
+    const mobileNow = root.clientWidth < 900;
+    const syMoved = lastScrollY !== null && Math.abs(sy - lastScrollY) > 0.5;
+    if (lastScrollY === null) lastScrollY = sy;
+    else if (syMoved) {
+      lastScrollY = sy;
+      if (mobileNow) lockedVh = window.innerHeight;
+    }
+    const vh = mobileNow ? lockedVh : window.innerHeight;
     const max = Math.max(1, docH - vh);
     const scrolled = max - sy > 30;
     panels.forEach(p => p.classList.toggle('in', forceEnd));
     const done = scene(el);
     const intro = Lsprout * ((reduce || done) ? 1 : ease(clamp((el - SPROUT_AT) / SPROUT_MS, 0, 1)));
-    // Tip sits at the top of the screen, so every vine segment on screen is
-    // already drawn, including a section that has just entered at the bottom.
-    const headY = sy - 12;
+    // Desktop tip stays at the top of the viewport. On a phone the tip rides
+    // the middle of the screen, and only while the user is actually scrolling.
+    const headY = mobileNow ? sy + vh * 0.5 : sy - 12;
     let target = 0;
     if (headY < stemTopY) {
       if (headY > exitY) target = total - lenAtY(headY);
@@ -412,7 +421,18 @@
     }
     if (scrolled) target = Math.max(target, Lsprout);
     target = Math.max(target, intro);
-    if (forceEnd) D = total; else if ((!done && !scrolled) || (reduce && D < intro)) D = Math.max(D, intro); else {
+    if (forceEnd) D = total;
+    else if (mobileNow && !scrolled) {
+      // Still at the bottom: only the sprout plays. Nothing climbs until a scroll.
+      if (!done) D = Math.max(D, intro);
+      else {
+        D += (intro - D) * (1 - Math.exp(-dt / 45));
+        if (Math.abs(D - intro) < 1) D = intro;
+      }
+    } else if (mobileNow && !syMoved) {
+      D = target;
+    } else if ((!done && !scrolled) || (reduce && D < intro)) D = Math.max(D, intro);
+    else {
       D += (target - D) * (1 - Math.exp(-dt / 45));
       if (Math.abs(target - D) < .6) D = target;
     }
@@ -457,6 +477,14 @@
   window.__lineMango = { rebuild: build, info: () => ({ D, Lsprout: total - Lstem, L0, Lstem, total, exitY, stemTopY, docH, nodes: nodes.map(n => [n.y, Math.round(n.len)]) }) };
   const start = () => { build(); requestAnimationFrame(frame); };
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(start); else window.addEventListener('load', start);
-  let rt; window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(build, 120); });
+  let rt, lastInnerW = root.clientWidth;
+  window.addEventListener('resize', () => {
+    const w = root.clientWidth;
+    // Phone URL-bar show/hide changes height only. Rebuilding would move the line.
+    if (w < 900 && Math.abs(w - lastInnerW) < 2) return;
+    lastInnerW = w;
+    clearTimeout(rt);
+    rt = setTimeout(build, 120);
+  });
   window.addEventListener('load', () => setTimeout(build, 200));
 })();
