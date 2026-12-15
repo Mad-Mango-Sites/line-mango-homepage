@@ -162,7 +162,7 @@
     const dirX = (990.7 - 1000.7) * sc * 1.6, dirY = (602.7 - 575.4) * sc * 1.6;
 
     // --- down the margin beside the wide form, then into the section column
-    const cx = mobile ? 30 : W / 2;
+    const cx = mobile ? 8 : W / 2;
     const fr = document.getElementById('contact-form').getBoundingClientRect();
     const h1r = summit.querySelector('h1').getBoundingClientRect();
     const fTop = h1r.top + sy0, fBot = fr.bottom + sy0;
@@ -173,9 +173,16 @@
       return { el, copy: c, y: f(h2.top + sy0 + Math.min(30, h2.height / 2)), side: mobile ? 'right' : el.dataset.side, len: 0, g: null };
     });
     const y0 = nodes[0].y;
-    d += 'C' + f(exit[0] + dirX) + ',' + f(exit[1] + dirY) + ' ' + f(lm) + ',' + f(exit[1] + 40) + ' ' + f(lm) + ',' + f(Math.max(exit[1] + 90, fTop - 20));
-    d += 'L' + f(lm) + ',' + f(fBot + 30);
-    d += 'C' + f(lm) + ',' + f(fBot + 130) + ' ' + f(cx) + ',' + f(y0 - 230) + ' ' + f(cx) + ',' + f(y0 - 80);
+    if (mobile) {
+      const safeY = fTop - 40;
+      d += 'C' + f(exit[0] + dirX) + ',' + f(exit[1] + dirY) + ' ' + f(lm) + ',' + f(Math.min(exit[1] + 24, safeY)) + ' ' + f(lm) + ',' + f(safeY);
+      d += 'L' + f(lm) + ',' + f(fBot + 36);
+      d += 'L' + f(cx) + ',' + f(y0 - 40);
+    } else {
+      d += 'C' + f(exit[0] + dirX) + ',' + f(exit[1] + dirY) + ' ' + f(lm) + ',' + f(exit[1] + 40) + ' ' + f(lm) + ',' + f(Math.max(exit[1] + 90, fTop - 20));
+      d += 'L' + f(lm) + ',' + f(fBot + 30);
+      d += 'C' + f(lm) + ',' + f(fBot + 130) + ' ' + f(cx) + ',' + f(y0 - 230) + ' ' + f(cx) + ',' + f(y0 - 80);
+    }
 
     const sway = mobile ? 14 : 64;
     let sprout;
@@ -190,8 +197,37 @@
       nudge.style.top = f(Math.max(4, (SPROUT_STAGE[0][1] - (mobile ? 108 : 72)) * k)) + 'px';
     }
     stemTopY = sprout[0][1];
+    const restBox = el => {
+      const r = el.getBoundingClientRect();
+      let dy = 0;
+      const trn = getComputedStyle(el).transform;
+      if (trn && trn !== 'none') dy = new DOMMatrix(trn).m42;
+      return { top: r.top - dy + sy0, bottom: r.bottom - dy + sy0, left: r.left, right: r.right };
+    };
+    if (mobile) {
+      // Straight left gutter. Horizontal runs only in the gap under a paragraph.
+      let yCur = nodes.length ? nodes[0].y - 80 : 0;
+      nodes.forEach(n => {
+        const box = restBox(n.copy);
+        const above = Math.max(yCur, box.top - 18);
+        const below = Math.max(above + 8, box.bottom + 28);
+        d += 'L' + f(cx) + ',' + f(above);
+        d += 'L' + f(cx) + ',' + f(below);
+        yCur = below;
+        n.leafY = box.top + 10;
+      });
+      const plant = restBox(document.querySelector('.plant-copy'));
+      const gapY = Math.max(nodes[nodes.length - 1] && restBox(nodes[nodes.length - 1].copy).bottom + 28, plant.top - 36);
+      const passX = Math.min(W - 10, Math.max(plant.right, 0) + 32);
+      d += 'L' + f(cx) + ',' + f(gapY);
+      d += 'L' + f(passX) + ',' + f(gapY);
+      d += 'L' + f(passX) + ',' + f(plant.bottom + 28);
+      const sx = sprout[0][0];
+      const yPast = plant.bottom + 28;
+      d += 'C' + f(passX) + ',' + f(yPast + 36) + ' ' + f(sx) + ',' + f(Math.max(yPast + 24, stemTopY - 28)) + ' ' + f(sx) + ',' + f(stemTopY);
+    }
     let sign = 1;
-    nodes.forEach((n, i) => {
+    if (!mobile) nodes.forEach((n, i) => {
       const last = i === nodes.length - 1;
       if (!last) {
         d += 'L' + f(cx) + ',' + f(n.y + 80);
@@ -208,38 +244,8 @@
       const box = n.copy.getBoundingClientRect();
       const prevBox = nodes[i - 1].copy.getBoundingClientRect();
       const plantBox = document.querySelector('.plant-copy').getBoundingClientRect();
-      const pad = mobile ? 16 : 28;
-      const maxX = W - (mobile ? 10 : 18);
-      if (mobile) {
-        // Stay in the right gutter beside the roots copy. The long horizontal
-        // turn sits under the paragraph, so the heading is above that line.
-        const right = Math.max(box.right, plantBox.right);
-        let passX = Math.min(maxX, right + pad);
-        if (passX < right + 8) passX = Math.min(maxX, right + 8);
-        n.passX = passX;
-        // .copy is translated up until it reveals. Measure where it rests.
-        let shift = 0;
-        const tr = getComputedStyle(n.copy).transform;
-        if (tr && tr !== 'none') shift = new DOMMatrix(tr).m42;
-        const top = box.top - shift + sy0;
-        const bot = box.bottom - shift + sy0;
-        const above = top - 22;
-        const lineY = bot + 42;
-        n.lineY = lineY;
-        const gutter = 6;
-        // Corner into the right gutter above the heading. The only long
-        // horizontal line is under the paragraph, with a clear gap.
-        d += 'L' + f(cx) + ',' + f(above);
-        d += 'C' + f(cx + (passX - cx) * .55) + ',' + f(above) + ' ' + f(passX) + ',' + f(above) + ' ' + f(passX) + ',' + f(above + 16);
-        d += 'L' + f(passX) + ',' + f(lineY);
-        d += 'L' + f(gutter) + ',' + f(lineY);
-        d += 'L' + f(passX) + ',' + f(lineY);
-        const yPast = plantBox.bottom + sy0 + 18;
-        d += 'L' + f(passX) + ',' + f(yPast);
-        const sx = sprout[0][0];
-        d += 'C' + f(passX) + ',' + f(yPast + 36) + ' ' + f(sx) + ',' + f(Math.max(yPast + 24, stemTopY - 28)) + ' ' + f(sx) + ',' + f(stemTopY);
-        return;
-      }
+      const pad = 28;
+      const maxX = W - 18;
       let passX = Math.min(maxX, box.right + pad);
       if (passX < box.right + 4) passX = Math.min(maxX, box.right + 4);
       n.passX = passX;
@@ -262,7 +268,7 @@
       d += 'L' + f(passX) + ',' + f(ySideBot);
       const sx = sprout[0][0];
       const gap = Math.max(28, plantTop - ySideBot);
-      const backY = ySideBot + Math.min(mobile ? 36 : 64, gap * 0.42);
+      const backY = ySideBot + Math.min(64, gap * 0.42);
       d += 'C' + f(passX) + ',' + f(ySideBot + (backY - ySideBot) * .7) + ' ' + f(cx) + ',' + f(backY - 8) + ' ' + f(cx) + ',' + f(backY);
       d += 'L' + f(cx) + ',' + f(Math.max(backY + 12, stemTopY - 30));
       d += 'C' + f(cx) + ',' + f(stemTopY - 12) + ' ' + f(sx) + ',' + f(stemTopY - 8) + ' ' + f(sx) + ',' + f(stemTopY);
@@ -298,13 +304,15 @@
         ay = n.lineY != null ? n.lineY : n.copy.getBoundingClientRect().top + sy0 + 6;
         flip = 1;
         rot = -78;
-        lsc = mobile ? 0.32 : 0.62;
+        lsc = 0.62;
+      } else if (n.leafY != null) {
+        ay = n.leafY;
       } else if ((n.copy.querySelector('h2') || {}).textContent && n.copy.querySelector('h2').textContent.indexOf('Strengthen it with backlinks') === 0) {
-        // Same angle as the roots leaf. Shift it off the vertical vine so the
-        // line meets the base and does not run through the body.
+        // Same angle as the roots leaf, base sitting on the vine.
         rot = -78;
         flip = 1;
-        ax = cx + 32 * lsc;
+        lsc = 0.62;
+        ax = cx;
       }
       g.setAttribute('transform', 'translate(' + f(ax) + ',' + f(ay) + ') scale(' + (flip * lsc) + ',' + lsc + ') rotate(' + rot + ')');
       const o = document.createElementNS(NS, 'path');
@@ -400,21 +408,19 @@
     panels.forEach(p => p.classList.toggle('in', forceEnd));
     const done = scene(el);
     const intro = Lsprout * ((reduce || done) ? 1 : ease(clamp((el - SPROUT_AT) / SPROUT_MS, 0, 1)));
-    const c = (stemTopY - 4 - max) / vh;
-    const headY = sy + c * vh * (sy / max);
+    // Tip sits at the top of the screen, so every vine segment on screen is
+    // already drawn, including a section that has just entered at the bottom.
+    const headY = sy - 12;
     let target = 0;
     if (headY < stemTopY) {
       if (headY > exitY) target = total - lenAtY(headY);
-      else {
-        const Sx = exitY / (1 + c * vh / max);
-        target = total - L0 + L0 * clamp((Sx - sy) / Math.max(1, Sx - 2), 0, 1);
-      }
+      else target = total - L0 + L0 * clamp((exitY - headY) / (vh * 0.45), 0, 1);
     }
     if (scrolled) target = Math.max(target, Lsprout);
     target = Math.max(target, intro);
     if (forceEnd) D = total; else if ((!done && !scrolled) || (reduce && D < intro)) D = Math.max(D, intro); else {
-      D += (target - D) * (1 - Math.exp(-dt / 110));
-      if (Math.abs(target - D) < .4) D = target;
+      D += (target - D) * (1 - Math.exp(-dt / 45));
+      if (Math.abs(target - D) < .6) D = target;
     }
     line.style.opacity = D < 1 ? 0 : 1;
     line.style.strokeDashoffset = -(total - D);
@@ -425,33 +431,21 @@
     } else head.style.opacity = 0;
     const noteShown = formNote && !formNote.hidden;
     if (noteShown) summit.classList.add('in');
-    // Sections and their leaves open from the sprout upward, one at a time.
-    // A section may start only after the vine head has passed its leaf and the
-    // previous fade (0.3s delay + 0.8s) has finished, so a fast scroll queues them.
-    if (reduce || forceEnd) {
-      sequence.forEach(item => {
-        item.copy.classList.add('in');
-        if (item.g) item.g.classList.add('in');
-      });
-      revealCursor = sequence.length;
-    } else if (revealCursor < sequence.length) {
-      const item = sequence[revealCursor];
-      const prevDone = revealCursor === 0 || (t - revealStartedAt >= REVEAL_MS);
-      const passed = D >= total - item.len;
-      if (prevDone && passed) {
-        item.copy.classList.add('in');
-        revealStartedAt = t;
-        revealCursor++;
-      }
-    }
-    // Leaves follow the drawn tip in both directions. The tip moves toward
-    // length 0 as the vine grows, and back toward the sprout when it retracts.
+    // Reveal the whole block (heading and paragraph together) as soon as any
+    // part of it is in the viewport, from either edge. Hide only after it leaves.
+    const entered = el => {
+      const host = el.closest('.node') || el;
+      const r = host.getBoundingClientRect();
+      if (r.height < 1) return false;
+      return r.bottom > 0 && r.top < vh;
+    };
     const headLen = total - D;
     sequence.forEach(item => {
+      const show = forceEnd || reduce || entered(item.copy);
+      item.copy.classList.toggle('in', show);
       if (!item.g || item.anchorLen == null) return;
-      const passed = forceEnd || reduce || headLen <= item.anchorLen + 4;
-      const textOn = item.copy.classList.contains('in');
-      item.g.classList.toggle('in', !!passed && (textOn || forceEnd || reduce));
+      const vinePast = forceEnd || reduce || headLen <= item.anchorLen + 8;
+      item.g.classList.toggle('in', (forceEnd || reduce || vinePast) && show);
     });
   }
 

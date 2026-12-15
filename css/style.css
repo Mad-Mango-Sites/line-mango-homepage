@@ -8,9 +8,9 @@ a{color:inherit;text-decoration:none}
 #art{position:absolute;left:0;top:0;z-index:0;pointer-events:none;overflow:visible}
 #line{stroke:var(--orange);stroke-width:5;stroke-linecap:round;stroke-linejoin:round}
 #head{fill:var(--orange)}
-.leaf path{stroke:var(--orange);stroke-width:3;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:1;stroke-dashoffset:1;fill:rgba(250,104,49,0);transition:stroke-dashoffset 1s cubic-bezier(.3,.7,.2,1),fill .8s ease .35s}
+.leaf path{stroke:var(--orange);stroke-width:3;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:1;stroke-dashoffset:1;fill:rgba(250,104,49,0);transition:stroke-dashoffset .35s ease,fill .35s ease}
 .leaf.in path{stroke-dashoffset:0;fill:rgba(250,104,49,.13)}
-.leaf path.vein{fill:none;transition:stroke-dashoffset 1s cubic-bezier(.3,.7,.2,1) .15s}
+.leaf path.vein{fill:none;transition:stroke-dashoffset .35s ease}
 
 main{position:relative;z-index:1}
 
@@ -85,7 +85,7 @@ ul{list-style:none;margin-top:10px}
 li{position:relative;padding:0 0 0 18px;margin-top:8px;font-size:16px;line-height:1.55;color:var(--mute)}
 li::before{content:"";position:absolute;left:0;top:.65em;width:8px;height:8px;border-radius:50%;background:var(--orange)}
 
-.copy{opacity:0;transition:opacity .8s ease .3s,transform .9s cubic-bezier(.2,.7,.2,1) .3s}
+.copy{opacity:0;transition:opacity .35s ease,transform .35s ease}
 .node .copy{transform:translateY(-30px)}
 .summit-copy{transform:translateY(-16px)}
 .copy.in{opacity:1;transform:none}
@@ -131,10 +131,10 @@ html.end .panel path{transition:none}
   .summit h1{text-align:left;font-size:26px}
   .lead{grid-template-columns:1fr}
   .submit{justify-self:start}
-  .node{padding:38px 0}
+  .node{padding:57px 0}
   .node .copy{width:auto;margin:0 18px 0 72px !important;text-align:left !important}
   #s-roots{padding-top:4px;padding-bottom:8px;margin-top:-28px}
-  #s-roots .copy{margin:0 58px 0 12px !important;width:auto}
+  #s-roots .copy{margin:0 48px 0 40px !important;width:auto}
   .node[data-side=left] ul{text-align:left}
   .node[data-side=left] li{padding:0 0 0 18px}
   .node[data-side=left] li::after{display:none}
