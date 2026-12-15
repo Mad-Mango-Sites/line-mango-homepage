@@ -173,6 +173,45 @@
       const h2 = c.querySelector('h2').getBoundingClientRect();
       return { el, copy: c, y: f(h2.top + sy0 + Math.min(30, h2.height / 2)), side: mobile ? 'right' : el.dataset.side, len: 0, g: null };
     });
+    if (!mobile) {
+      // Even stagger: each heading is the same distance below the one before it,
+      // tight enough to sit near the previous paragraph, and far enough that
+      // text on the same side never overlaps.
+      nodes.forEach(n => { n.el.style.marginTop = '0px'; });
+      const docTop = el => {
+        const r = el.getBoundingClientRect();
+        let dy = 0;
+        const trn = getComputedStyle(el).transform;
+        if (trn && trn !== 'none') dy = new DOMMatrix(trn).m42;
+        return r.top - dy + window.scrollY;
+      };
+      const docBot = el => {
+        const r = el.getBoundingClientRect();
+        let dy = 0;
+        const trn = getComputedStyle(el).transform;
+        if (trn && trn !== 'none') dy = new DOMMatrix(trn).m42;
+        return r.bottom - dy + window.scrollY;
+      };
+      const baseTop = nodes.map(n => docTop(n.copy.querySelector('h2')));
+      const baseBot = nodes.map(n => docBot(n.copy));
+      let pitch = 96;
+      for (let i = 0; i < nodes.length; i++) {
+        for (let j = i + 2; j < nodes.length; j += 2) {
+          const need = Math.ceil((baseBot[i] - baseTop[i] + 40) / (j - i));
+          if (need > pitch) pitch = need;
+        }
+      }
+      for (let i = 1; i < nodes.length; i++) {
+        const naturalGap = baseTop[i] - baseTop[i - 1];
+        nodes[i].el.style.marginTop = (pitch - naturalGap) + 'px';
+      }
+      nodes.forEach(n => {
+        const h2 = n.copy.querySelector('h2').getBoundingClientRect();
+        n.y = f(docTop(n.copy.querySelector('h2')) + Math.min(30, h2.height / 2));
+      });
+    } else {
+      nodes.forEach(n => { n.el.style.marginTop = ''; });
+    }
     const y0 = nodes[0].y;
     if (mobile) {
       const safeY = fTop - 40;
@@ -230,49 +269,25 @@
     let sign = 1;
     if (!mobile) nodes.forEach((n, i) => {
       const last = i === nodes.length - 1;
+      const box = restBox(n.copy);
       if (!last) {
-        d += 'L' + f(cx) + ',' + f(n.y + 80);
-        const a0 = n.y + 80;
-        const nextY = nodes[i + 1].y - 80, gap = nextY - a0, mid = a0 + gap / 2, bx = cx + sway * sign;
+        const nextBox = restBox(nodes[i + 1].copy);
+        const a0 = Math.max(n.y, box.bottom + 24);
+        const nextY = Math.min(nodes[i + 1].y, nextBox.top - 24);
+        const gap = Math.max(36, nextY - a0);
+        const mid = a0 + gap / 2;
+        const bx = cx + sway * sign;
+        d += 'L' + f(cx) + ',' + f(a0);
         d += 'C' + f(cx) + ',' + f(a0 + gap * .28) + ' ' + f(bx) + ',' + f(mid - gap * .2) + ' ' + f(bx) + ',' + f(mid);
         d += 'C' + f(bx) + ',' + f(mid + gap * .2) + ' ' + f(cx) + ',' + f(nextY - gap * .28) + ' ' + f(cx) + ',' + f(nextY);
         sign = -sign;
         return;
       }
-      // "Put down roots" is the first section above the sprout. Run up its
-      // right side, then return to the main line in the gap above the
-      // opening headline so the vine never crosses either block of text.
-      const box = n.copy.getBoundingClientRect();
-      const prevBox = nodes[i - 1].copy.getBoundingClientRect();
-      const plantBox = document.querySelector('.plant-copy').getBoundingClientRect();
-      const pad = 28;
-      const maxX = W - 18;
-      let passX = Math.min(maxX, box.right + pad);
-      if (passX < box.right + 4) passX = Math.min(maxX, box.right + 4);
-      n.passX = passX;
-      const top = box.top + sy0;
-      const bot = box.bottom + sy0;
-      const plantTop = plantBox.top + sy0;
-      // Keep the turn on the heading instead of a shelf floating above it.
-      const arriveY = top - 8;
-      const clearY = prevBox.bottom + sy0 + 12;
-      const ceiling = top - 16;
-      let sweepY = arriveY;
-      const railStop = Math.min(Math.max(arriveY, clearY), Math.max(arriveY + 4, ceiling));
-      if (railStop > arriveY + 1) {
-        d += 'L' + f(cx) + ',' + f(railStop);
-        sweepY = railStop;
-      }
-      const yAtRight = Math.max(sweepY + 10, top + 2);
-      d += 'C' + f(cx + (passX - cx) * .25) + ',' + f(sweepY) + ' ' + f(passX) + ',' + f(sweepY) + ' ' + f(passX) + ',' + f(yAtRight);
-      const ySideBot = Math.max(bot + 8, yAtRight + 16);
-      d += 'L' + f(passX) + ',' + f(ySideBot);
+      const plant = restBox(document.querySelector('.plant-copy'));
+      const yPast = Math.max(box.bottom + 36, plant.top - 28);
+      d += 'L' + f(cx) + ',' + f(yPast);
       const sx = sprout[0][0];
-      const gap = Math.max(28, plantTop - ySideBot);
-      const backY = ySideBot + Math.min(64, gap * 0.42);
-      d += 'C' + f(passX) + ',' + f(ySideBot + (backY - ySideBot) * .7) + ' ' + f(cx) + ',' + f(backY - 8) + ' ' + f(cx) + ',' + f(backY);
-      d += 'L' + f(cx) + ',' + f(Math.max(backY + 12, stemTopY - 30));
-      d += 'C' + f(cx) + ',' + f(stemTopY - 12) + ' ' + f(sx) + ',' + f(stemTopY - 8) + ' ' + f(sx) + ',' + f(stemTopY);
+      d += 'C' + f(cx) + ',' + f(yPast + 48) + ' ' + f(sx) + ',' + f(Math.max(yPast + 24, stemTopY - 36)) + ' ' + f(sx) + ',' + f(stemTopY);
     });
     const dToStem = d;
     cr(sprout).forEach(a => { d += 'C' + f(a[0]) + ',' + f(a[1]) + ' ' + f(a[2]) + ',' + f(a[3]) + ' ' + f(a[4]) + ',' + f(a[5]); });
@@ -422,17 +437,18 @@
     if (scrolled) target = Math.max(target, Lsprout);
     target = Math.max(target, intro);
     if (forceEnd) D = total;
-    else if (mobileNow && !scrolled) {
-      // Still at the bottom: only the sprout plays. Nothing climbs until a scroll.
+    else if (!scrolled) {
+      // Parked at the bottom: only the sprout plays. The vine must not climb
+      // until the user scrolls, on desktop or on a phone.
       if (!done) D = Math.max(D, intro);
+      else if (!syMoved) D = intro;
       else {
-        D += (intro - D) * (1 - Math.exp(-dt / 45));
+        D += (intro - D) * (1 - Math.exp(-dt / 40));
         if (Math.abs(D - intro) < 1) D = intro;
       }
-    } else if (mobileNow && !syMoved) {
+    } else if (!syMoved) {
       D = target;
-    } else if ((!done && !scrolled) || (reduce && D < intro)) D = Math.max(D, intro);
-    else {
+    } else {
       D += (target - D) * (1 - Math.exp(-dt / 45));
       if (Math.abs(target - D) < .6) D = target;
     }
@@ -445,18 +461,30 @@
     } else head.style.opacity = 0;
     const noteShown = formNote && !formNote.hidden;
     if (noteShown) summit.classList.add('in');
-    // Reveal the whole block (heading and paragraph together) as soon as any
-    // part of it is in the viewport, from either edge. Hide only after it leaves.
-    const entered = el => {
-      const host = el.closest('.node') || el;
-      const r = host.getBoundingClientRect();
-      if (r.height < 1) return false;
-      return r.bottom > 0 && r.top < vh;
+    // Heading and paragraph are one block. Show them when the text is on screen
+    // and has reached the middle of the viewport, or as soon as it enters from
+    // the top. Hide when it has fully left either edge, and replay the fade
+    // the next time it comes back.
+    const textBox = el => {
+      const r = el.getBoundingClientRect();
+      let dy = 0;
+      const trn = getComputedStyle(el).transform;
+      if (trn && trn !== 'none') dy = new DOMMatrix(trn).m42;
+      const top = r.top - dy;
+      return { top: top, bottom: top + r.height };
     };
     const headLen = total - D;
     sequence.forEach(item => {
-      const show = forceEnd || reduce || entered(item.copy);
-      item.copy.classList.toggle('in', show);
+      const box = textBox(item.copy);
+      const off = box.bottom <= 0 || box.top >= vh;
+      const fromTop = box.top < vh * 0.15;
+      const show = forceEnd || reduce || (!off && (fromTop || box.top <= vh * 0.62));
+      if (show && !item.wasIn) {
+        item.copy.classList.remove('in');
+        void item.copy.offsetWidth;
+        item.copy.classList.add('in');
+      } else if (!show) item.copy.classList.remove('in');
+      item.wasIn = show;
       if (!item.g || item.anchorLen == null) return;
       const vinePast = forceEnd || reduce || headLen <= item.anchorLen + 8;
       item.g.classList.toggle('in', (forceEnd || reduce || vinePast) && show);

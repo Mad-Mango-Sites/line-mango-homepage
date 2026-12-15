@@ -41,7 +41,7 @@ textarea.field{min-height:96px;resize:vertical}
 .btn.solid{background:var(--orange);color:#fff}
 .btn.solid:hover{background:var(--orange-deep);transform:translateY(-2px)}
 
-.node{position:relative;padding:60px 0}
+.node{position:relative;padding:20px 0}
 .node .copy{width:min(470px,36vw)}
 .node[data-side=right] .copy{margin-left:calc(50% + 175px)}
 .node[data-side=left] .copy{margin-left:auto;margin-right:calc(50% + 175px);text-align:right}
@@ -97,8 +97,7 @@ li::before{content:"";position:absolute;left:0;top:.65em;width:8px;height:8px;bo
 .plant-copy p{margin-top:14px;font-size:17px;line-height:1.6;color:var(--mute)}
 br.desk-br{display:none}
 /* First section above the sprout leaves a channel on its right for the vine. */
-#s-roots{padding-top:8px;margin-top:-48px}
-#s-roots .copy{width:min(400px,calc(46vw - 70px));margin-left:calc(50% + 96px)}
+#s-roots{padding-top:20px;margin-top:0}
 .strip{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(var(--bar) + 36px);width:min(1200px,92vw);display:grid;grid-template-columns:repeat(4,1fr);gap:40px}
 .strip{display:none}
 html.end .strip{display:grid}
