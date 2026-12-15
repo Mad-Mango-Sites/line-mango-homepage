@@ -307,12 +307,6 @@
         lsc = 0.62;
       } else if (n.leafY != null) {
         ay = n.leafY;
-      } else if ((n.copy.querySelector('h2') || {}).textContent && n.copy.querySelector('h2').textContent.indexOf('Strengthen it with backlinks') === 0) {
-        // Same angle as the roots leaf, base sitting on the vine.
-        rot = -78;
-        flip = 1;
-        lsc = 0.62;
-        ax = cx;
       }
       g.setAttribute('transform', 'translate(' + f(ax) + ',' + f(ay) + ') scale(' + (flip * lsc) + ',' + lsc + ') rotate(' + rot + ')');
       const o = document.createElementNS(NS, 'path');

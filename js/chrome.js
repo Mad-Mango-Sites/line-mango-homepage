@@ -80,9 +80,7 @@
     '</nav>';
 
   document.querySelectorAll('#info, header.nav, footer.foot, #nav-overlay').forEach(function (el) { el.remove(); });
-  var page = document.querySelector('.page');
-  if (page) page.insertBefore(info, page.firstChild);
-  else document.body.insertBefore(info, document.body.firstChild);
+  document.body.insertBefore(info, document.body.firstChild);
   document.body.appendChild(nav);
   document.body.appendChild(overlay);
 
