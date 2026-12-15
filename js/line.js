@@ -223,20 +223,29 @@
       const pad = mobile ? 16 : 28;
       const maxX = W - (mobile ? 10 : 18);
       if (mobile) {
-        // Stay in the right gutter beside the roots copy and the opening
-        // headline, and only turn back once both blocks are above the line.
+        // Stay in the right gutter beside the roots copy. The long horizontal
+        // turn sits under the paragraph, so the heading is above that line.
         const right = Math.max(box.right, plantBox.right);
         let passX = Math.min(maxX, right + pad);
         if (passX < right + 8) passX = Math.min(maxX, right + 8);
         n.passX = passX;
         const top = box.top + sy0;
-        const above = top - 22;
+        const bot = box.bottom + sy0;
+        const above = top - 16;
+        const lineY = bot + 18;
+        n.lineY = lineY;
+        const gutter = 6;
+        // Corner into the right gutter beside the heading, then the horizontal
+        // line runs under the paragraph. The copy sits above that line.
         d += 'L' + f(cx) + ',' + f(above);
-        d += 'C' + f(cx + (passX - cx) * .45) + ',' + f(above) + ' ' + f(passX) + ',' + f(above) + ' ' + f(passX) + ',' + f(above + 16);
-        const ySideBot = plantBox.bottom + sy0 + 20;
-        d += 'L' + f(passX) + ',' + f(ySideBot);
+        d += 'C' + f(cx) + ',' + f(top + 24) + ' ' + f(passX) + ',' + f(above) + ' ' + f(passX) + ',' + f(top + 10);
+        d += 'L' + f(passX) + ',' + f(lineY);
+        d += 'L' + f(gutter) + ',' + f(lineY);
+        d += 'L' + f(passX) + ',' + f(lineY);
+        const yPast = plantBox.bottom + sy0 + 18;
+        d += 'L' + f(passX) + ',' + f(yPast);
         const sx = sprout[0][0];
-        d += 'C' + f(passX) + ',' + f(ySideBot + 36) + ' ' + f(sx) + ',' + f(Math.max(ySideBot + 24, stemTopY - 28)) + ' ' + f(sx) + ',' + f(stemTopY);
+        d += 'C' + f(passX) + ',' + f(yPast + 36) + ' ' + f(sx) + ',' + f(Math.max(yPast + 24, stemTopY - 28)) + ' ' + f(sx) + ',' + f(stemTopY);
         return;
       }
       let passX = Math.min(maxX, box.right + pad);
@@ -245,7 +254,8 @@
       const top = box.top + sy0;
       const bot = box.bottom + sy0;
       const plantTop = plantBox.top + sy0;
-      const arriveY = n.y - 80;
+      // Keep the turn on the heading instead of a shelf floating above it.
+      const arriveY = top - 8;
       const clearY = prevBox.bottom + sy0 + 12;
       const ceiling = top - 16;
       let sweepY = arriveY;
@@ -293,10 +303,15 @@
       let ax = cx, ay = n.y;
       if (n.passX) {
         ax = n.passX;
-        ay = n.copy.getBoundingClientRect().top + sy0 + 6;
+        ay = n.lineY != null ? n.lineY : n.copy.getBoundingClientRect().top + sy0 + 6;
         flip = 1;
         rot = -78;
         lsc = mobile ? 0.32 : 0.62;
+      } else if ((n.copy.querySelector('h2') || {}).textContent && n.copy.querySelector('h2').textContent.indexOf('Strengthen it with backlinks') === 0) {
+        // Stand it off the vertical vine, same angle as the roots leaf, base on the line.
+        ax = cx - 26;
+        rot = -78;
+        flip = -1;
       }
       g.setAttribute('transform', 'translate(' + f(ax) + ',' + f(ay) + ') scale(' + (flip * lsc) + ',' + lsc + ') rotate(' + rot + ')');
       const o = document.createElementNS(NS, 'path');
@@ -309,7 +324,17 @@
       n.ay = ay;
       n.leafTop = g.getBoundingClientRect().top + sy0;
     });
-    nodes.forEach(n => { n.len = lenAbove(n.ax, n.ay, n.leafTop); });
+    nodes.forEach(n => {
+      n.leafLen = lenAbove(n.ax, n.ay, n.leafTop);
+      n.len = n.leafLen;
+    });
+    // The opening section starts when the vine reaches the heading, not after
+    // the tip has climbed past the leaf.
+    if (nodes.length) {
+      const roots = nodes[nodes.length - 1];
+      const rb = roots.copy.getBoundingClientRect();
+      roots.len = lenNear(roots.ax, rb.bottom + sy0);
+    }
     const summitLen = lenNear(lm, summit.querySelector('h1').getBoundingClientRect().top + sy0);
     sequence = nodes.slice().reverse().concat([{ copy: summit, g: null, len: summitLen }]);
     revealCursor = 0;
@@ -319,7 +344,11 @@
       if (item.g) item.g.classList.remove('in');
     });
     ready = true;
-    if (!forceEnd && (firstBuild || !userMoved)) window.scrollTo(0, root.scrollHeight);
+    const hashEl = location.hash && document.querySelector(location.hash);
+    if (hashEl) {
+      userMoved = true;
+      hashEl.scrollIntoView();
+    } else if (!forceEnd && (firstBuild || !userMoved)) window.scrollTo(0, root.scrollHeight);
     root.classList.remove('pre');
     firstBuild = false;
   }
@@ -413,11 +442,17 @@
       const passed = D >= total - item.len;
       if (prevDone && passed) {
         item.copy.classList.add('in');
-        if (item.g) item.g.classList.add('in');
         revealStartedAt = t;
         revealCursor++;
       }
     }
+    // Leaves follow the vine in both directions: hide again once it retracts.
+    sequence.forEach(item => {
+      if (!item.g || item.leafLen == null) return;
+      const passed = forceEnd || reduce || D >= total - item.leafLen;
+      const textOn = item.copy.classList.contains('in');
+      item.g.classList.toggle('in', !!passed && (textOn || forceEnd || reduce));
+    });
   }
 
   const form = document.getElementById('contact-form');

@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Contact Us | Mad Mango Marketing</title>
+<meta name="description" content="Contact Mad Mango Marketing. Call 203-671-7499 or write contact@madmangomarketing.com.">
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="../assets/favicon-32.png" type="image/png" sizes="32x32">
+<link rel="apple-touch-icon" href="../assets/apple-touch-icon.png" sizes="180x180">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../css/chrome.css">
+<link rel="stylesheet" href="../css/interior.css">
+</head>
+<body>
+<div class="page">
+  <header class="hero">
+    <div>
+      <p class="eyebrow">Contact</p>
+      <h1>Contact a Mango.</h1>
+      <p class="lede">Tell us about your business and let’s start growing.</p>
+    </div>
+    <div class="hero-art" aria-hidden="true">
+      <img src="../assets/mango-finished.svg" alt="">
+    </div>
+  </header>
+
+  <section class="section" id="contact">
+    <div class="contact-grid">
+      <div class="facts">
+        <div>
+          <small>Phone</small>
+          <a href="tel:+12036717499">203-671-7499</a>
+        </div>
+        <div>
+          <small>Email</small>
+          <a href="mailto:contact@madmangomarketing.com">contact@madmangomarketing.com</a>
+        </div>
+        <div>
+          <small>Office</small>
+          <span>235 3rd Ave N, St. Petersburg, FL 33701</span>
+        </div>
+      </div>
+      <form class="lead" action="#" method="get" novalidate aria-label="Contact form (preview, does not submit)">
+        <input class="field" type="text" name="name" placeholder="Your Name" aria-label="Your Name" required>
+        <input class="field" type="email" name="email" placeholder="Your Email" aria-label="Your Email" required>
+        <input class="field" type="tel" name="phone" placeholder="Your Phone" aria-label="Your Phone" autocomplete="tel">
+        <textarea class="field" name="comment" placeholder="Your Comment" aria-label="Your Comment"></textarea>
+        <button class="btn" type="submit">Submit Now</button>
+        <p class="note" id="form-note" hidden role="status">Thanks — this preview keeps your note here and does not send it. Write us at <a href="mailto:contact@madmangomarketing.com">contact@madmangomarketing.com</a>.</p>
+      </form>
+    </div>
+  </section>
+</div>
+<script src="../js/chrome.js" data-base="../"></script>
+<script>
+document.querySelector('.lead').addEventListener('submit', function (e) {
+  e.preventDefault();
+  if (!e.target.checkValidity()) { e.target.reportValidity(); return; }
+  document.getElementById('form-note').hidden = false;
+  e.target.reset();
+});
+</script>
+</body>
+</html>

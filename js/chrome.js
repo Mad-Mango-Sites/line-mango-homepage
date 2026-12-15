@@ -5,9 +5,12 @@
   if (path.slice(-1) !== '/') path += '/';
   var svc = (path.match(/\/services\/([^/]+)\/$/) || [])[1] || '';
   var onSeo = /\/seo\/$/.test(path);
-  var onHome = !onSeo && !svc;
+  var onAbout = /\/about-us\/$/.test(path);
+  var onContact = /\/contact\/$/.test(path);
+  var onHome = !onSeo && !svc && !onAbout && !onContact;
   var home = onHome ? '#top' : base;
-  var about = onHome ? '#s-proof' : base + '#s-proof';
+  var about = onAbout ? './' : base + 'about-us/';
+  var contact = onContact ? './' : base + 'contact/';
   var seo = onSeo ? './' : base + 'seo/';
   var blog = onHome ? '#' : base + '#';
 
@@ -38,7 +41,7 @@
     '</a>' +
     '<nav>' +
       item(home, 'Home', onHome) +
-      item(about, 'About Us', false) +
+      item(about, 'About Us', onAbout) +
       item(seo, 'SEO', onSeo) +
       '<div class="menu-drop" data-menu="other-services">' +
         '<button type="button" class="menu-drop-btn" aria-expanded="false" aria-haspopup="true" aria-controls="other-services">Other Services</button>' +
@@ -49,7 +52,7 @@
         '</ul>' +
       '</div>' +
       item(blog, 'Blog', false) +
-      '<a class="pill" href="#contact">Contact Us</a>' +
+      '<a class="pill" href="' + contact + '"' + (onContact ? ' aria-current="page"' : '') + '>Contact Us</a>' +
     '</nav>' +
     '<button type="button" class="nav-burger" aria-expanded="false" aria-controls="nav-overlay" aria-label="Open menu">' +
       '<span></span><span></span><span></span>' +
@@ -63,7 +66,7 @@
     '<button type="button" class="nav-overlay-close" aria-label="Close menu">&times;</button>' +
     '<nav aria-label="Mobile">' +
       item(home, 'Home', onHome) +
-      item(about, 'About Us', false) +
+      item(about, 'About Us', onAbout) +
       item(seo, 'SEO', onSeo) +
       '<button type="button" class="nav-overlay-services" aria-expanded="false" aria-controls="nav-services">Other Services</button>' +
       '<ul class="nav-overlay-sub" id="nav-services" hidden>' +
@@ -72,7 +75,7 @@
         svcLink('ai-seo-agents', 'AI SEO Agent Team') +
       '</ul>' +
       item(blog, 'Blog', false) +
-      item('#contact', 'Contact Us', false) +
+      item(contact, 'Contact Us', onContact) +
     '</nav>';
 
   document.querySelectorAll('#info, header.nav, footer.foot, #nav-overlay').forEach(function (el) { el.remove(); });

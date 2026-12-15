@@ -97,7 +97,7 @@ li::before{content:"";position:absolute;left:0;top:.65em;width:8px;height:8px;bo
 .plant-copy p{margin-top:14px;font-size:17px;line-height:1.6;color:var(--mute)}
 br.desk-br{display:none}
 /* First section above the sprout leaves a channel on its right for the vine. */
-#s-roots{padding-top:42px}
+#s-roots{padding-top:8px;margin-top:-48px}
 #s-roots .copy{width:min(400px,calc(46vw - 70px));margin-left:calc(50% + 96px)}
 .strip{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(var(--bar) + 36px);width:min(1200px,92vw);display:grid;grid-template-columns:repeat(4,1fr);gap:40px}
 .strip{display:none}
@@ -133,7 +133,7 @@ html.end .panel path{transition:none}
   .submit{justify-self:start}
   .node{padding:38px 0}
   .node .copy{width:auto;margin:0 18px 0 72px !important;text-align:left !important}
-  #s-roots{padding-top:34px;padding-bottom:22px}
+  #s-roots{padding-top:4px;padding-bottom:8px;margin-top:-28px}
   #s-roots .copy{margin:0 58px 0 12px !important;width:auto}
   .node[data-side=left] ul{text-align:left}
   .node[data-side=left] li{padding:0 0 0 18px}
