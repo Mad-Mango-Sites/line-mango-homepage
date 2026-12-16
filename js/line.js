@@ -13,7 +13,8 @@
   const forceEnd = /[?&]end=1/.test(location.search);
   if (forceEnd) root.classList.add('end'); else root.classList.add('pre');
   if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
-  const SPROUT_AT = 7300, SPROUT_MS = 1600, SCENE_END = SPROUT_AT + SPROUT_MS;
+  const introKind = document.body.dataset.intro || '';
+  const SPROUT_AT = introKind ? 1500 : 7300, SPROUT_MS = introKind ? 800 : 1600, SCENE_END = SPROUT_AT + SPROUT_MS;
   const reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
   const stage = document.getElementById('stage');
   const nudge = document.getElementById('nudge');
@@ -77,7 +78,101 @@
   };
   const tr = (g, x, y, o, extra) => { g.setAttribute('transform', 'translate(' + f(x) + ',' + f(y) + ')' + (extra || '')); g.style.opacity = o; };
   // in/out move: p goes 0 (off) -> 1 (on)
+  // Tip of each service intro, in stage viewBox units. The first point is where
+  // the page line takes over; the stroke draws toward that tip, then scroll
+  // carries it up the page.
+  const INTRO_TIP = {
+    write: [[700, 118], [728, 190], [742, 268]],
+    links: [[660, 72], [660, 150]],
+    agents: [[600, 78], [600, 168]]
+  };
+  let introBuilt = false;
+  function serviceScene(el) {
+    const svgS = stage.querySelector('svg');
+    if (!introBuilt) {
+      const g = document.createElementNS(NS, 'g');
+      g.id = 'svc-intro';
+      g.setAttribute('style', 'opacity:1');
+      const add = (d) => {
+        const p = document.createElementNS(NS, 'path');
+        p.setAttribute('d', d);
+        p.setAttribute('pathLength', '1');
+        p.style.strokeDasharray = '1';
+        p.style.strokeDashoffset = '1';
+        g.appendChild(p);
+        return p;
+      };
+      const parts = [];
+      if (introKind === 'write') {
+        parts.push(add('M460 140 H760 Q784 140 784 164 V300 Q784 324 760 324 H460 Q436 324 436 300 V164 Q436 140 460 140'));
+        parts.push(add('M478 188 H640'));
+        parts.push(add('M478 228 H600'));
+        parts.push(add('M478 268 H560'));
+        parts.push(add('M724 248 L748 278'));
+        parts.push(add('M718 262 L742 292'));
+        const hand = document.createElementNS(NS, 'g');
+        hand.id = 'svc-hand';
+        hand.setAttribute('style', 'opacity:1');
+        ['M770 230 H890 Q914 230 914 254 V340 Q914 364 890 364 H770 Q746 364 746 340 V254 Q746 230 770 230',
+         'M798 230 V176',
+         'M840 230 V164',
+         'M882 230 V176',
+         'M746 280 C700 268 688 310 722 328',
+         'M798 176 C760 160 740 220 732 262'].forEach(d => {
+          const p = add(d);
+          hand.appendChild(p);
+          parts.push(p);
+        });
+        g.appendChild(hand);
+        g._hand = hand;
+      } else if (introKind === 'links') {
+        parts.push(add('M500 230 C500 168 640 168 640 230 C640 292 500 292 500 230'));
+        parts.push(add('M590 196 C590 134 730 134 730 196 C730 258 590 258 590 196'));
+      } else {
+        parts.push(add('M520 168 H680 Q704 168 704 192 V286 Q704 310 680 310 H520 Q496 310 496 286 V192 Q496 168 520 168'));
+        parts.push(add('M566 230 m-8 0 a8 8 0 1 0 16 0 a8 8 0 1 0 -16 0'));
+        parts.push(add('M634 230 m-8 0 a8 8 0 1 0 16 0 a8 8 0 1 0 -16 0'));
+        parts.push(add('M572 268 H628'));
+      }
+      svgS.appendChild(g);
+      g._parts = parts;
+      introBuilt = true;
+    }
+    const g = svgS.querySelector('#svc-intro');
+    const show = (p, a, b) => {
+      const t = reduce ? 1 : ease(clamp((el - a) / (b - a), 0, 1));
+      p.style.strokeDashoffset = String(1 - t);
+    };
+    const parts = g._parts;
+    if (introKind === 'write') {
+      show(parts[0], 0, 500);
+      show(parts[1], 400, 750);
+      show(parts[2], 650, 1000);
+      show(parts[3], 900, 1250);
+      show(parts[4], 1400, 1750);
+      show(parts[5], 1500, 1850);
+      for (let i = 6; i < parts.length; i++) show(parts[i], 300, 1100);
+      const hand = g._hand;
+      const inn = reduce ? 1 : ease(clamp((el - 200) / 900, 0, 1));
+      const lift = reduce ? 1 : ease(clamp((el - 1450) / 650, 0, 1));
+      const x = 70 * (1 - inn) + 80 * lift;
+      const y = 18 * (1 - inn) - 84 * lift;
+      hand.setAttribute('transform', 'translate(' + f(x) + ',' + f(y) + ')');
+      hand.style.opacity = String(1 - 0.15 * lift);
+    } else if (introKind === 'links') {
+      show(parts[0], 0, 700);
+      show(parts[1], 450, 1200);
+    } else {
+      show(parts[0], 0, 700);
+      show(parts[1], 550, 900);
+      show(parts[2], 700, 1050);
+      show(parts[3], 850, 1150);
+    }
+    return reduce || el >= SPROUT_AT + SPROUT_MS;
+  }
+
   function scene(el) {
+    if (introKind) return serviceScene(el);
     if (forceEnd || reduce || el >= SCENE_END) el = 1e9;
     ground.style.strokeDasharray = 1; ground.style.strokeDashoffset = 1 - eo(seg(el, 0, 800));
     // 1 drop the seed
@@ -242,7 +337,13 @@
 
     const sway = mobile ? 14 : 64;
     let sprout;
-    if (forceEnd) {
+    if (introKind) {
+      const st = stage.querySelector('svg').getBoundingClientRect();
+      const k = st.width / 1200;
+      const pts = INTRO_TIP[introKind];
+      sprout = pts.map(([x, y]) => [st.left + x * k, st.top + sy0 + y * k]);
+      nudge.style.top = f(Math.max(4, (pts[0][1] - (mobile ? 108 : 72)) * k)) + 'px';
+    } else if (forceEnd) {
       const p4 = panels[3].querySelector('svg').getBoundingClientRect();
       const pk = p4.width / 300;
       sprout = SPROUT.map(([x, y]) => [p4.left + x * pk, p4.top + sy0 + y * pk]);
@@ -428,8 +529,8 @@
   function frame(t) {
     requestAnimationFrame(frame);
     if (!ready) return;
-    if (t0 === null) t0 = t;
-    const el = t - t0;
+    if (t0 === null) t0 = performance.now();
+    const el = performance.now() - t0;
     const dt = Math.min(100, t - (last || t)); last = t;
     const Lsprout = total - Lstem;
     const sy = window.scrollY;
