@@ -213,15 +213,23 @@
       nodes.forEach(n => { n.el.style.marginTop = ''; });
     }
     const y0 = nodes[0].y;
+    let joinY = y0 - 80;
     if (mobile) {
       const safeY = fTop - 40;
       d += 'C' + f(exit[0] + dirX) + ',' + f(exit[1] + dirY) + ' ' + f(lm) + ',' + f(Math.min(exit[1] + 24, safeY)) + ' ' + f(lm) + ',' + f(safeY);
       d += 'L' + f(lm) + ',' + f(fBot + 36);
       d += 'L' + f(cx) + ',' + f(y0 - 40);
     } else {
-      d += 'C' + f(exit[0] + dirX) + ',' + f(exit[1] + dirY) + ' ' + f(lm) + ',' + f(exit[1] + 40) + ' ' + f(lm) + ',' + f(Math.max(exit[1] + 90, fTop - 20));
-      d += 'L' + f(lm) + ',' + f(fBot + 30);
-      d += 'C' + f(lm) + ',' + f(fBot + 130) + ' ' + f(cx) + ',' + f(y0 - 230) + ' ' + f(cx) + ',' + f(y0 - 80);
+      const yRailTop = Math.max(exit[1] + 90, fTop - 20);
+      d += 'C' + f(exit[0] + dirX) + ',' + f(exit[1] + dirY) + ' ' + f(lm) + ',' + f(exit[1] + 40) + ' ' + f(lm) + ',' + f(yRailTop);
+      const yRailBot = Math.max(yRailTop + 24, fBot + 30);
+      d += 'L' + f(lm) + ',' + f(yRailBot);
+      // The bend into the center used to aim at a control point above its
+      // start, which hooked the stroke upward. Every control stays between
+      // the two ends, so this segment only moves down.
+      joinY = Math.max(yRailBot + 64, y0 - 80);
+      const drop = joinY - yRailBot;
+      d += 'C' + f(lm) + ',' + f(yRailBot + drop * 0.55) + ' ' + f(cx) + ',' + f(yRailBot + drop * 0.8) + ' ' + f(cx) + ',' + f(joinY);
     }
 
     const sway = mobile ? 14 : 64;
@@ -270,26 +278,28 @@
     if (!mobile) {
       // One downward curve per section. Control points stay between the
       // endpoints so the stroke cannot reverse into a diagonal or a triangle.
-      let yCur = nodes[0].y - 80;
+      let yCur = joinY;
       const bulge = (y0, y1, side) => {
-        const gap = y1 - y0;
+        const gap = Math.max(48, y1 - y0);
+        const yEnd = y0 + gap;
         const mid = y0 + gap / 2;
         const bx = cx + sway * side;
         d += 'C' + f(cx) + ',' + f(y0 + gap * .34) + ' ' + f(bx) + ',' + f(mid - gap * .08) + ' ' + f(bx) + ',' + f(mid);
-        d += 'C' + f(bx) + ',' + f(mid + gap * .08) + ' ' + f(cx) + ',' + f(y1 - gap * .3) + ' ' + f(cx) + ',' + f(y1);
+        d += 'C' + f(bx) + ',' + f(mid + gap * .08) + ' ' + f(cx) + ',' + f(yEnd - gap * .3) + ' ' + f(cx) + ',' + f(yEnd);
+        return yEnd;
       };
       nodes.forEach(n => {
         const box = restBox(n.copy);
         const floor = Math.max(yCur + 48, box.bottom + 28);
-        bulge(yCur, floor, sign);
+        yCur = bulge(yCur, floor, sign);
         sign = -sign;
-        yCur = floor;
       });
       const plant = restBox(document.querySelector('.plant-copy'));
       const yPast = Math.max(yCur + 36, plant.top - 28);
-      if (yPast > yCur + 8) bulge(yCur, yPast, sign);
+      if (yPast > yCur + 8) yCur = bulge(yCur, yPast, sign);
       const sx = sprout[0][0];
-      d += 'C' + f(cx) + ',' + f(yPast + 36) + ' ' + f(sx) + ',' + f(Math.max(yPast + 16, stemTopY - 36)) + ' ' + f(sx) + ',' + f(stemTopY);
+      const yStem = Math.max(stemTopY, yCur + 24);
+      d += 'C' + f(cx) + ',' + f(yCur + 36) + ' ' + f(sx) + ',' + f(Math.max(yCur + 16, yStem - 36)) + ' ' + f(sx) + ',' + f(yStem);
     }
     const dToStem = d;
     cr(sprout).forEach(a => { d += 'C' + f(a[0]) + ',' + f(a[1]) + ' ' + f(a[2]) + ',' + f(a[3]) + ' ' + f(a[4]) + ',' + f(a[5]); });
@@ -428,13 +438,19 @@
     panels.forEach(p => p.classList.toggle('in', forceEnd));
     const done = scene(el);
     const intro = Lsprout * ((reduce || done) ? 1 : ease(clamp((el - SPROUT_AT) / SPROUT_MS, 0, 1)));
-    // Desktop tip stays at the top of the viewport. On a phone the tip rides
-    // the middle of the screen, and only while the user is actually scrolling.
-    const headY = mobileNow ? sy + vh * 0.5 : sy - 12;
+    // Desktop tip stays at the top of the viewport. On a phone it sits a
+    // little above the middle (was 50% of the screen, now 42%).
+    const headY = mobileNow ? sy + vh * 0.42 : sy - 12;
     let target = 0;
     if (headY < stemTopY) {
       if (headY > exitY) target = total - lenAtY(headY);
       else target = total - L0 + L0 * clamp((exitY - headY) / (vh * 0.45), 0, 1);
+    }
+    // The phone tip stays below the mango, so draw the fruit in as the top of
+    // the page comes onto the screen. Desktop already reaches it on its own.
+    if (mobileNow && scrolled && sy < vh * 0.45) {
+      const p = clamp((vh * 0.45 - sy) / (vh * 0.45), 0, 1);
+      target = Math.max(target, total - L0 + L0 * p);
     }
     if (scrolled) target = Math.max(target, Lsprout);
     target = Math.max(target, intro);
@@ -451,7 +467,9 @@
     } else if (!syMoved) {
       D = target;
     } else {
-      D += (target - D) * (1 - Math.exp(-dt / 45));
+      // Desktop travel is 15% slower (45 -> 45/0.85). Mobile stays at 45.
+      const travel = mobileNow ? 45 : 45 / 0.85;
+      D += (target - D) * (1 - Math.exp(-dt / travel));
       if (Math.abs(target - D) < .6) D = target;
     }
     line.style.opacity = D < 1 ? 0 : 1;
@@ -477,7 +495,17 @@
     const headLen = total - D;
     sequence.forEach(item => {
       const box = textBox(item.copy);
-      const show = forceEnd || reduce || (box.bottom > 0 && box.top < vh);
+      const fullyOff = box.bottom <= 0 || box.top >= vh;
+      // Scroll-up used to fade a block in the instant any pixel entered from
+      // the top. Desktop now waits until the heading is 10% down the screen,
+      // mobile until it is 7% down. Coming back from the bottom waits until
+      // the heading has risen to 82% (desktop) or 88% (mobile). The 350ms
+      // fade still finishes in the upper half.
+      const enterTop = vh * (mobileNow ? 0.07 : 0.10);
+      const enterBot = vh * (mobileNow ? 0.88 : 0.82);
+      const armed = box.bottom > 0 && box.top >= enterTop && box.top < enterBot;
+      let show = forceEnd || reduce;
+      if (!show) show = item.wasIn ? !fullyOff : (armed && !fullyOff);
       if (show && !item.wasIn) {
         item.copy.classList.remove('in');
         void item.copy.offsetWidth;
