@@ -14,7 +14,9 @@
   if (forceEnd) root.classList.add('end'); else root.classList.add('pre');
   if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
   const introKind = document.body.dataset.intro || '';
-  const SPROUT_AT = introKind ? 1500 : 7300, SPROUT_MS = introKind ? 800 : 1600, SCENE_END = SPROUT_AT + SPROUT_MS;
+  const SPROUT_AT = introKind === 'write' ? 1750 : (introKind ? 1500 : 7300);
+  const SPROUT_MS = introKind === 'write' ? 650 : (introKind ? 800 : 1600);
+  const SCENE_END = SPROUT_AT + SPROUT_MS;
   const reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
   const stage = document.getElementById('stage');
   const nudge = document.getElementById('nudge');
@@ -82,8 +84,8 @@
   // the page line takes over; the stroke draws toward that tip, then scroll
   // carries it up the page.
   const INTRO_TIP = {
-    write: [[700, 118], [728, 190], [742, 268]],
-    links: [[660, 72], [660, 150]],
+    write: [[620, 114], [650, 188], [678, 258]],
+    links: [[660, 70], [660, 158]],
     agents: [[600, 78], [600, 168]]
   };
   let introBuilt = false;
@@ -104,21 +106,21 @@
       };
       const parts = [];
       if (introKind === 'write') {
-        parts.push(add('M460 140 H760 Q784 140 784 164 V300 Q784 324 760 324 H460 Q436 324 436 300 V164 Q436 140 460 140'));
-        parts.push(add('M478 188 H640'));
-        parts.push(add('M478 228 H600'));
-        parts.push(add('M478 268 H560'));
-        parts.push(add('M724 248 L748 278'));
-        parts.push(add('M718 262 L742 292'));
+        parts.push(add('M400 136 H700 Q726 136 726 162 V296 Q726 322 700 322 H400 Q374 322 374 296 V162 Q374 136 400 136'));
+        // Cursive, drawn while the hand moves. Not ruled lines.
+        parts.push(add('M430 178 C458 158 486 198 514 174 C542 150 568 196 600 170'));
+        parts.push(add('M428 222 C462 198 488 246 524 218 C558 192 590 242 628 214'));
+        parts.push(add('M432 266 C458 248 478 286 508 262 C534 242 552 278 578 258'));
         const hand = document.createElementNS(NS, 'g');
         hand.id = 'svc-hand';
         hand.setAttribute('style', 'opacity:1');
-        ['M770 230 H890 Q914 230 914 254 V340 Q914 364 890 364 H770 Q746 364 746 340 V254 Q746 230 770 230',
-         'M798 230 V176',
-         'M840 230 V164',
-         'M882 230 V176',
-         'M746 280 C700 268 688 310 722 328',
-         'M798 176 C760 160 740 220 732 262'].forEach(d => {
+        ['M732 222 C786 214 842 242 882 280 C908 306 914 328 898 342',
+         'M732 220 C708 202 678 190 654 200',
+         'M804 302 C762 282 710 252 670 222 C658 210 650 206 656 204',
+         'M750 218 C746 188 734 166 724 174 C732 158 750 170 754 192',
+         'M774 222 C772 194 762 174 754 182',
+         'M796 230 C796 206 788 192 780 198',
+         'M872 312 C906 296 930 314 922 336'].forEach(d => {
           const p = add(d);
           hand.appendChild(p);
           parts.push(p);
@@ -145,20 +147,28 @@
     };
     const parts = g._parts;
     if (introKind === 'write') {
-      show(parts[0], 0, 500);
-      show(parts[1], 400, 750);
-      show(parts[2], 650, 1000);
-      show(parts[3], 900, 1250);
-      show(parts[4], 1400, 1750);
-      show(parts[5], 1500, 1850);
-      for (let i = 6; i < parts.length; i++) show(parts[i], 300, 1100);
+      show(parts[0], 0, 480);
+      show(parts[1], 520, 980);
+      show(parts[2], 980, 1420);
+      show(parts[3], 1420, 1780);
+      for (let i = 4; i < parts.length; i++) show(parts[i], 280, 900);
       const hand = g._hand;
-      const inn = reduce ? 1 : ease(clamp((el - 200) / 900, 0, 1));
-      const lift = reduce ? 1 : ease(clamp((el - 1450) / 650, 0, 1));
-      const x = 70 * (1 - inn) + 80 * lift;
-      const y = 18 * (1 - inn) - 84 * lift;
+      // Pinch sits on the pencil at rest. While writing it tracks each stroke, then lifts clear.
+      const keys = reduce
+        ? [[0, 0, 0]]
+        : [[0, 90, 16], [500, -210, -28], [980, -40, -36], [1420, -200, 8], [1780, -50, 12], [2300, 0, 0], [3000, 86, -96]];
+      let x = keys[0][1], y = keys[0][2];
+      for (let i = 1; i < keys.length; i++) {
+        if (el <= keys[i][0]) {
+          const p = clamp((el - keys[i - 1][0]) / (keys[i][0] - keys[i - 1][0]), 0, 1);
+          const e = ease(p);
+          x = keys[i - 1][1] + (keys[i][1] - keys[i - 1][1]) * e;
+          y = keys[i - 1][2] + (keys[i][2] - keys[i - 1][2]) * e;
+          break;
+        }
+        x = keys[i][1]; y = keys[i][2];
+      }
       hand.setAttribute('transform', 'translate(' + f(x) + ',' + f(y) + ')');
-      hand.style.opacity = String(1 - 0.15 * lift);
     } else if (introKind === 'links') {
       show(parts[0], 0, 700);
       show(parts[1], 450, 1200);
@@ -311,19 +321,17 @@
     const y0 = nodes[0].y;
     let joinY = y0 - 80;
     if (mobile) {
-      const safeY = Math.max(fTop - 40, exit[1] + 28);
-      const under = exit[1] + 20;
-      d += 'C' + f(exit[0]) + ',' + f(exit[1] + 10) + ' ' + f(exit[0]) + ',' + f(under) + ' ' + f(exit[0]) + ',' + f(under);
-      const gap = safeY - under;
-      d += 'C' + f(exit[0]) + ',' + f(under + gap * 0.45) + ' ' + f(lm) + ',' + f(under + gap * 0.75) + ' ' + f(lm) + ',' + f(safeY);
-      d += 'L' + f(lm) + ',' + f(fBot + 36);
-      d += 'L' + f(cx) + ',' + f(y0 - 40);
+      // One bend off the bottom of the fruit: leave along the outline, then
+      // turn down into the gutter. Matched tangents, no square step.
+      const yEnd = Math.max(exit[1] + 42, Math.min(fTop - 4, exit[1] + 78));
+      d += 'C' + f(exit[0] - 34) + ',' + f(exit[1] + 3) + ' ' + f(lm) + ',' + f(yEnd - 26) + ' ' + f(lm) + ',' + f(yEnd);
+      const yDown = Math.max(yEnd + 36, fBot + 36);
+      d += 'C' + f(lm) + ',' + f(yEnd + (yDown - yEnd) * 0.35) + ' ' + f(lm) + ',' + f(yEnd + (yDown - yEnd) * 0.72) + ' ' + f(lm) + ',' + f(yDown);
+      d += 'L' + f(cx) + ',' + f(Math.max(yDown + 8, y0 - 40));
     } else {
-      // Drop just under the fruit, then run sideways above the headline
-      // before falling down the margin. A diagonal here cuts the title.
-      const under = Math.min(exit[1] + 16, fTop - 10);
-      d += 'C' + f(exit[0]) + ',' + f(exit[1] + 8) + ' ' + f(exit[0]) + ',' + f(under) + ' ' + f(exit[0]) + ',' + f(under);
-      d += 'C' + f((exit[0] + lm) / 2) + ',' + f(under) + ' ' + f(lm) + ',' + f(under) + ' ' + f(lm) + ',' + f(under);
+      // Leave along the outline, stay above the headline, then turn down the margin.
+      const under = Math.min(exit[1] + 18, fTop - 14);
+      d += 'C' + f(exit[0] - 48) + ',' + f(exit[1] + 3) + ' ' + f(lm) + ',' + f(under - 22) + ' ' + f(lm) + ',' + f(under);
       const yRailTop = under;
       const yRailBot = Math.max(yRailTop + 24, fBot + 30);
       d += 'L' + f(lm) + ',' + f(yRailBot);
