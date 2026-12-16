@@ -42,7 +42,7 @@ textarea.field{grid-column:1/-1;min-height:64px;resize:none}
   h1{font-size:32px}
   .lede,.facts a,.facts span,.note{font-size:16px}
   .contact-grid,.lead{grid-template-columns:1fr}
-  .contact-grid{margin-top:22px;gap:18px}
+  .contact-grid{margin-top:36px;gap:32px}
   textarea.field{min-height:96px}
   .btn{padding:14px 22px;font-size:14px}
 }

@@ -158,7 +158,7 @@ main{min-height:0;display:flex;flex-direction:column;justify-content:space-evenl
   .hero-cta{margin-top:22px;gap:18px;flex-wrap:wrap}
   .btn{padding:14px 22px;font-size:14px}
   .textlink{font-size:16px}
-  .services{display:flex;flex-direction:column;gap:16px;border-top:0;padding:20px 0 8px}
+  .services{display:flex;flex-direction:column;gap:32px;border-top:0;padding:28px 0 12px}
   .svc{padding:22px 18px;border:1px solid var(--line);border-radius:20px}
   .svc + .svc::before{display:none}
   .ico{display:block;width:40px;height:40px;margin-bottom:12px}

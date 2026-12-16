@@ -130,9 +130,9 @@ html.end .panel path{transition:none}
   .summit h1{text-align:left;font-size:26px}
   .lead{grid-template-columns:1fr}
   .submit{justify-self:start}
-  .node{padding:57px 0}
+  .node{padding:114px 0}
   .node .copy{width:auto;margin:0 18px 0 72px !important;text-align:left !important}
-  #s-roots{padding:57px 0;margin-top:0}
+  #s-roots{padding:114px 0;margin-top:0}
   #s-roots .copy{margin:0 18px 0 72px !important;width:auto}
   .node[data-side=left] ul{text-align:left}
   .node[data-side=left] li{padding:0 0 0 18px}
