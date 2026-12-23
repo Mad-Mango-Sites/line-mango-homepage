@@ -1,12 +1,15 @@
 :root{--orange:#fa6831;--orange-deep:#dd4f21;--ink:#14161c;--mute:#5b6270;--line:#f0f1f4}
 *{box-sizing:border-box;margin:0;padding:0}
-html,body{background:#fff}
+html,body{height:auto;overflow:visible;display:block;background:#fff}
 body{font-family:'Manrope',system-ui,-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:var(--ink);-webkit-font-smoothing:antialiased}
 a{color:inherit;text-decoration:none}
 img{max-width:100%;display:block}
 
-.page{padding-bottom:var(--bar)}
-main{max-width:1120px;width:100%;margin:0 auto;padding:16px 40px 12px}
+.about-page{padding-bottom:var(--bar)}
+.about-main{max-width:1120px;width:100%;margin:0 auto;padding:16px 40px 12px}
+/* Contact uses the SEO page shell. Size that shell to the form, and keep the SEO main padding. */
+body > .page{height:auto;min-height:0;overflow:visible;display:block}
+body > .page > main{height:auto;min-height:0;overflow:visible;display:block;justify-content:flex-start}
 
 .hero{display:grid;grid-template-columns:1fr auto;gap:20px;align-items:center}
 .eyebrow{font-size:12px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--orange-deep)}
@@ -15,7 +18,7 @@ h1{margin-top:4px;font-size:clamp(28px,3vw,40px);line-height:1.05;font-weight:80
 .founded{margin-top:8px;font-size:12px;font-weight:600;color:var(--orange-deep)}
 .hero-art img{width:148px;height:auto}
 
-h2{margin-top:14px;font-size:24px;line-height:1.2;font-weight:800;letter-spacing:-.02em}
+.about-main h2{margin-top:14px;font-size:24px;line-height:1.2;font-weight:800;letter-spacing:-.02em}
 .team{display:grid;grid-template-columns:1fr 1fr;gap:28px;margin-top:12px}
 .person{display:flex;flex-direction:column;align-items:center;text-align:center;padding:8px 8px 0}
 .person img{width:132px;height:132px;object-fit:contain;background:transparent}
@@ -25,30 +28,18 @@ h2{margin-top:14px;font-size:24px;line-height:1.2;font-weight:800;letter-spacing
 .facts li{display:flex;align-items:center;justify-content:center;gap:8px;margin:0;padding:0;font-size:14px;font-weight:700;color:var(--ink)}
 .facts svg{width:28px;height:28px;flex:0 0 auto;fill:none;stroke:var(--orange);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 
-/* Contact block copied from seo/css/style.css */
-.btn{display:inline-block;font-family:inherit;font-weight:700;font-size:14px;letter-spacing:.06em;text-transform:uppercase;padding:15px 30px;border-radius:999px;border:0;cursor:pointer;transition:transform .2s,background .2s}
-.btn.solid{background:var(--orange);color:#fff}
-.btn.solid:hover{background:var(--orange-deep);transform:translateY(-2px)}
-.cta{display:grid;grid-template-columns:minmax(260px,.8fr) 1.6fr;align-items:center;gap:40px;border-top:1px solid var(--line);padding:22px 0 18px}
-.cta h2{margin-top:0;font-size:28px;line-height:1.15;font-weight:800;letter-spacing:-.02em}
-.cta p{margin-top:6px;font-size:15.5px;color:var(--mute)}
-.lead{display:grid;grid-template-columns:repeat(3,1fr) auto;gap:12px 22px;align-items:end}
-.field{width:100%;font:inherit;font-size:15px;color:var(--ink);background:#fff;border:0;border-bottom:1.5px solid #dfe2e8;padding:10px 4px;border-radius:0;outline:none}
-.field::placeholder{color:#9aa1ad}
-.field:focus{border-bottom-color:var(--orange)}
-.lead .wide{grid-column:1/4}
-.lead .btn{grid-column:4;grid-row:1/3;align-self:center;padding:15px 34px}
-
 @media (max-width:900px){
   html,body{height:100%;overflow:hidden}
-  .page{height:100%;height:100dvh;overflow:hidden;padding-bottom:var(--bar)}
-  main{padding:8px 12px 4px;height:calc(100dvh - var(--bar));display:flex;flex-direction:column}
+  .about-page{height:auto;overflow:visible;padding-bottom:0}
+  .about-main{padding:8px 12px 4px;height:auto;display:flex;flex-direction:column}
+  body > .page{height:auto;overflow:visible}
+  body > .page > main{height:auto;overflow:visible;display:block}
   .hero{display:grid;grid-template-columns:1fr 72px;gap:8px;align-items:center}
   .hero-art{order:0;margin:0}
   .hero-art img{width:72px}
   h1{font-size:26px}
   .lede{font-size:13px;line-height:1.35;margin-top:4px}
-  h2{font-size:18px;margin-top:8px}
+  .about-main h2{font-size:18px;margin-top:8px}
   .team{gap:8px;margin-top:6px}
   .person{padding:0}
   .person img{width:78px;height:78px}
@@ -59,12 +50,4 @@ h2{margin-top:14px;font-size:24px;line-height:1.2;font-weight:800;letter-spacing
   .facts li{line-height:1.25}
   .facts svg{width:18px;height:18px}
   .founded{margin-top:4px;font-size:10px;font-weight:600}
-  .cta{display:block;padding:4px 0 0;border-top:0}
-  .cta h2{font-size:16px}
-  .cta p{margin-top:2px;font-size:12px}
-  .lead{display:grid;grid-template-columns:1fr 1fr;gap:4px 8px;margin-top:4px}
-  .lead .wide{grid-column:1/-1;width:100%}
-  .lead .btn{grid-column:1/-1;width:100%;padding:8px 12px}
-  .field{font-size:13px;padding:6px 2px}
-  .btn{padding:8px 12px;font-size:11px}
 }
