@@ -7,7 +7,7 @@ body{font-family:'Manrope',system-ui,-apple-system,'Segoe UI',Roboto,Helvetica,A
 a{color:inherit;text-decoration:none}
 #art{position:absolute;left:0;top:0;z-index:0;pointer-events:none;overflow:visible}
 #line{stroke:var(--orange);stroke-width:5;stroke-linecap:round;stroke-linejoin:round}
-#head{fill:var(--orange)}
+#head{fill:var(--orange);stroke:#fff;stroke-width:3}
 .leaf path{stroke:var(--orange);stroke-width:3;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:1;stroke-dashoffset:1;fill:rgba(250,104,49,0);transition:stroke-dashoffset .35s ease,fill .35s ease}
 .leaf.in path{stroke-dashoffset:0;fill:rgba(250,104,49,.13)}
 .leaf path.vein{fill:none;transition:stroke-dashoffset .35s ease}
@@ -97,7 +97,7 @@ li::before{content:"";position:absolute;left:0;top:.65em;width:8px;height:8px;bo
 .plant-copy p{margin-top:14px;font-size:17px;line-height:1.6;color:var(--mute)}
 br.desk-br{display:none}
 /* First section above the sprout leaves a channel on its right for the vine. */
-#s-roots{padding-top:20px;margin-top:0}
+#s-roots{padding-top:20px;padding-bottom:168px;margin-top:0}
 .strip{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(var(--bar) + 36px);width:min(1200px,92vw);display:grid;grid-template-columns:repeat(4,1fr);gap:40px}
 .strip{display:none}
 html.end .strip{display:grid}
@@ -128,8 +128,9 @@ html.end .panel path{transition:none}
   #slot{top:24px;width:calc(390px*var(--k,1));height:calc(298px*var(--k,1))}
   .summit-copy{padding:0 18px 0 72px}
   .summit h1{text-align:left;font-size:26px}
-  .lead{grid-template-columns:1fr}
-  .submit{justify-self:start}
+  .lead{grid-template-columns:1fr;width:min(300px,calc(100vw - 88px));margin-left:calc(50vw - 72px - min(150px,calc(50vw - 44px)));margin-right:0;justify-items:center}
+  .lead .field,.lead .form-note{width:100%}
+  .submit{justify-self:center}
   .node{padding:114px 0}
   .node .copy{width:auto;margin:0 18px 0 72px !important;text-align:left !important}
   #s-roots{padding:114px 0;margin-top:0}
@@ -140,7 +141,7 @@ html.end .panel path{transition:none}
   .node[data-side=left] li::before{display:block}
   .copy h2{font-size:23px}
   .copy p{font-size:16px}
-  .plant-copy{position:relative;left:auto;top:auto;width:auto;grid-row:2;margin:0 58px 0 12px}
+  .plant-copy{position:relative;left:auto;top:auto;width:auto;grid-row:2;margin:0 58px 0 48px}
   .plant-copy p{margin-top:18px}
   .summit-copy:has(#form-note:not([hidden])) textarea.field{display:none}
   .summit-copy:has(#form-note:not([hidden])) .field{padding:6px 4px}

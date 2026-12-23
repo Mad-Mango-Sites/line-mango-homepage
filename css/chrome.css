@@ -34,7 +34,11 @@ html.end .nav{position:absolute}
 .nav-overlay-sub li::before{content:none}
 .nav-overlay nav .nav-overlay-sub a{font-size:18px;font-weight:700;color:var(--orange-deep);padding:8px 0}
 html.nav-lock,html.nav-lock body{overflow:hidden}
+.foot{display:none}
 @media (max-width:900px){
+  .foot{display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:nowrap;white-space:nowrap;padding:14px 12px calc(var(--bar) + 16px);font-size:13px;font-weight:700;color:var(--ink)}
+  .foot a{color:var(--orange-deep)}
+  .foot span{font-weight:600;color:#7c8391}
   :root{--bar:56px}
   .nav{padding:0 14px;padding-bottom:env(safe-area-inset-bottom)}
   .brand{height:auto}

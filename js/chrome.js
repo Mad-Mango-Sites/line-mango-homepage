@@ -8,7 +8,8 @@
   var onAbout = /\/about-us\/$/.test(path);
   var onContact = /\/contact\/$/.test(path);
   var onBlog = /\/blog\//.test(path);
-  var onHome = !onSeo && !svc && !onAbout && !onContact && !onBlog;
+  var onLocation = /\/locations\/[^/]+\/$/.test(path);
+  var onHome = !onSeo && !svc && !onAbout && !onContact && !onBlog && !onLocation;
   var home = onHome ? '#top' : base;
   var about = onAbout ? './' : base + 'about-us/';
   var contact = onContact ? './' : base + 'contact/';
@@ -83,6 +84,15 @@
   document.body.insertBefore(info, document.body.firstChild);
   document.body.appendChild(nav);
   document.body.appendChild(overlay);
+
+  var foot = document.createElement('footer');
+  foot.className = 'foot';
+  foot.innerHTML =
+    '<a href="tel:+12036717499">Call Us</a>' +
+    '<a href="mailto:contact@madmangomarketing.com">Email Us</a>' +
+    '<a href="https://www.google.com/maps/dir/?api=1&amp;destination=235%203rd%20Ave%20N%2C%20St.%20Petersburg%2C%20FL%2033701">Get to Us</a>' +
+    '<span>© 2027</span>';
+  document.body.appendChild(foot);
 
   var burger = nav.querySelector('.nav-burger');
   var servicesBtn = overlay.querySelector('.nav-overlay-services');

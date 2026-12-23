@@ -25,6 +25,7 @@
 
   let total = 0, L0 = 0, Lstem = 0, ys = [], nodes = [], docH = 0, exitY = 0, stemTopY = 0;
   let D = 0, t0 = null, last = 0, ready = false, userMoved = false, firstBuild = true;
+  let sceneElapsed = 0, sceneLast = null;
   let lastScrollY = null, lockedVh = window.innerHeight;
   let sequence = [], revealCursor = 0, revealStartedAt = 0;
   const REVEAL_MS = 1100;
@@ -85,10 +86,13 @@
   // the page line takes over; the stroke draws toward that tip, then scroll
   // carries it up the page.
   const INTRO_TIP = {
-    write: [[712, 128], [773, 180], [834, 232]],
-    links: [[560, 72], [560, 98]],
+    // Last point is the end of the "e" in "here". Earlier points rise from it,
+    // so the vine continues upward out of that letter.
+    write: [[653.5, 168], [653.5, 214], [653.5, 260.8]],
+    links: [[560, 72], [560, 130]],
     agents: [[600, 78], [600, 168]]
   };
+  let introShift = [0, 0];
   let introBuilt = false;
   function serviceScene(el) {
     const svgS = stage.querySelector('svg');
@@ -113,12 +117,11 @@
         });
       };
       if (introKind === 'write') {
-        // Paper, then two lines of real cursive. The hand is one continuous
-        // outline traced from "Hand Writing with Pencil (NIH BioArt 192)"
+        // Two lines of real cursive, with no box around the words. The hand is
+        // one continuous outline traced from "Hand Writing with Pencil (NIH BioArt 192)"
         // by Ryan Kissinger, NIAID, public domain. The strokes are Hershey
         // Script (Dr. A. V. Hershey, U.S. National Bureau of Standards; font
         // data format by James Hurt): the words "Your story" / "starts here".
-        parts.push(add('M400 136 H700 Q726 136 726 162 V296 Q726 322 700 322 H400 Q374 322 374 296 V162 Q374 136 400 136'));
         pushInk("M419.0 172.4C418.4 172.1 416.2 171.5 415.3 170.6C414.4 169.7 413.8 167.8 413.5 166.9C413.2 166.0 413.2 166.0 413.5 165.1C413.8 164.2 414.4 162.4 415.3 161.5C416.2 160.5 418.1 159.9 419.0 159.6C419.9 159.3 419.8 159.3 420.8 159.6C421.7 159.9 423.6 160.5 424.5 161.5C425.4 162.4 426.0 163.9 426.3 165.1C426.6 166.3 426.6 166.9 426.3 168.8C426.0 170.6 425.1 173.9 424.5 176.1C423.9 178.2 423.2 179.4 422.6 181.5C422.0 183.7 421.1 187.0 420.8 188.8C420.5 190.7 420.5 191.3 420.8 192.5C421.1 193.7 422.0 195.3 422.6 196.2C423.2 197.1 423.6 197.7 424.5 198.0C425.4 198.3 426.8 198.3 428.1 198.0C429.3 197.7 430.6 197.1 431.8 196.2C433.0 195.3 434.2 194.0 435.4 192.5C436.6 191.0 438.2 188.6 439.1 187.0C440.0 185.5 440.0 185.8 440.9 183.4C441.8 180.9 443.9 174.2 444.5 172.4M448.2 159.6C447.6 161.7 446.1 167.2 444.5 172.4C443.0 177.6 440.6 185.8 439.1 190.7C437.6 195.6 436.6 198.3 435.4 201.7C434.2 205.0 433.0 208.0 431.8 210.8C430.6 213.5 429.3 216.5 428.1 218.1C426.8 219.6 425.4 219.9 424.5 219.9C423.6 219.9 422.9 219.0 422.6 218.1C422.3 217.2 422.3 216.0 422.6 214.5C422.9 213.0 423.6 210.8 424.5 209.0C425.4 207.1 426.6 205.3 428.1 203.5C429.6 201.7 431.7 199.5 433.6 198.0C435.4 196.5 436.7 195.9 439.1 194.3C441.5 192.8 446.7 189.8 448.2 188.8M462.8 181.5C462.2 181.5 460.4 181.2 459.2 181.5C457.9 181.8 456.4 182.8 455.5 183.4C454.6 184.0 454.3 184.3 453.6 185.2C453.0 186.1 452.1 187.6 451.8 188.8C451.5 190.0 451.5 191.3 451.8 192.5C452.1 193.7 452.7 195.3 453.6 196.2C454.6 197.1 456.1 197.7 457.3 198.0C458.5 198.3 459.7 198.3 461.0 198.0C462.2 197.7 463.7 196.8 464.6 196.2C465.5 195.6 465.9 195.3 466.5 194.3C467.1 193.4 468.0 191.9 468.3 190.7C468.6 189.5 468.6 188.3 468.3 187.0C468.0 185.8 467.4 184.3 466.5 183.4C465.5 182.5 463.7 181.5 462.8 181.5C461.8 181.5 461.3 182.5 461.0 183.4C460.7 184.3 460.7 185.8 461.0 187.0C461.3 188.3 461.8 189.8 462.8 190.7C463.7 191.6 464.9 192.2 466.5 192.5C468.0 192.8 470.4 192.8 471.9 192.5C473.4 192.2 474.7 191.3 475.6 190.7C476.5 190.1 477.1 189.1 477.4 188.8M477.4 188.8C478.0 187.6 481.1 180.9 481.1 181.5C481.1 182.1 478.0 190.1 477.4 192.5C476.8 195.0 477.1 195.3 477.4 196.2C477.7 197.1 478.3 197.7 479.2 198.0C480.1 198.3 481.7 198.3 482.9 198.0C484.1 197.7 485.3 197.1 486.5 196.2C487.8 195.3 489.0 194.0 490.2 192.5C491.4 191.0 493.2 188.0 493.8 187.0M495.6 181.5C495.0 183.4 492.6 190.1 492.0 192.5C491.4 195.0 491.7 195.3 492.0 196.2C492.3 197.1 493.2 197.7 493.8 198.0C494.4 198.3 494.7 198.3 495.6 198.0C496.6 197.7 498.4 196.8 499.4 196.2C500.3 195.6 500.2 195.6 501.1 194.3C502.1 193.1 504.2 189.8 504.8 188.8M504.8 188.8C505.4 187.9 507.5 184.9 508.4 183.4C509.3 181.9 509.9 179.7 510.3 179.7C510.6 179.7 509.3 182.8 510.3 183.4C511.2 184.0 514.5 183.1 515.7 183.4C516.9 183.7 517.3 184.3 517.6 185.2C517.9 186.1 517.9 187.3 517.6 188.8C517.3 190.4 516.0 193.1 515.7 194.3C515.4 195.6 515.4 195.6 515.7 196.2C516.0 196.8 516.9 197.7 517.6 198.0C518.2 198.3 518.5 198.3 519.4 198.0C520.3 197.7 522.1 196.8 523.0 196.2C523.9 195.6 524.0 195.6 524.9 194.3C525.8 193.1 527.9 189.8 528.5 188.8M550.5 188.8C551.1 187.9 553.2 184.9 554.1 183.4C555.0 181.9 555.7 179.7 556.0 179.7C556.3 179.7 555.3 181.9 556.0 183.4C556.6 184.9 558.7 187.3 559.6 188.8C560.5 190.4 561.1 191.3 561.4 192.5C561.7 193.7 562.0 195.3 561.4 196.2C560.8 197.1 558.4 197.7 557.8 198.0M550.5 196.2C551.1 196.5 552.3 197.7 554.1 198.0C556.0 198.3 559.6 198.3 561.4 198.0C563.2 197.7 564.2 196.8 565.1 196.2C566.0 195.6 566.0 195.6 566.9 194.3C567.8 193.1 570.0 189.8 570.6 188.8M570.5 188.8C571.2 187.9 573.0 185.5 574.2 183.4C575.4 181.3 577.3 177.3 577.9 176.1M583.3 159.6C581.5 165.1 574.2 186.4 572.4 192.5C570.5 198.6 572.1 195.3 572.4 196.2C572.7 197.1 573.3 197.7 574.2 198.0C575.1 198.3 576.7 198.3 577.9 198.0C579.1 197.7 580.6 196.8 581.5 196.2C582.4 195.6 582.4 195.6 583.3 194.3C584.3 193.1 586.4 189.8 587.0 188.8M572.4 174.2L585.2 174.2M598.0 181.5C597.4 181.5 595.6 181.2 594.4 181.5C593.1 181.8 591.6 182.8 590.7 183.4C589.8 184.0 589.5 184.3 588.8 185.2C588.2 186.1 587.3 187.6 587.0 188.8C586.7 190.0 586.7 191.3 587.0 192.5C587.3 193.7 587.9 195.3 588.8 196.2C589.8 197.1 591.3 197.7 592.5 198.0C593.7 198.3 594.9 198.3 596.2 198.0C597.4 197.7 598.9 196.8 599.8 196.2C600.7 195.6 601.1 195.3 601.7 194.3C602.3 193.4 603.2 191.9 603.5 190.7C603.8 189.5 603.8 188.3 603.5 187.0C603.2 185.8 602.6 184.3 601.7 183.4C600.7 182.5 598.9 181.5 598.0 181.5C597.0 181.5 596.5 182.5 596.2 183.4C595.9 184.3 595.9 185.8 596.2 187.0C596.5 188.3 597.0 189.8 598.0 190.7C598.9 191.6 600.1 192.2 601.7 192.5C603.2 192.8 605.6 192.8 607.1 192.5C608.6 192.2 609.9 191.3 610.8 190.7C611.7 190.1 612.3 189.1 612.6 188.8M612.6 188.8C613.2 187.9 615.3 184.9 616.2 183.4C617.2 181.9 617.8 179.7 618.1 179.7C618.4 179.7 617.2 182.8 618.1 183.4C619.0 184.0 622.3 183.1 623.5 183.4C624.7 183.7 625.1 184.3 625.4 185.2C625.7 186.1 625.7 187.3 625.4 188.8C625.1 190.4 623.8 193.1 623.5 194.3C623.2 195.6 623.2 195.6 623.5 196.2C623.8 196.8 624.8 197.7 625.4 198.0C626.0 198.3 626.3 198.3 627.2 198.0C628.1 197.7 629.9 196.8 630.8 196.2C631.7 195.6 631.8 195.6 632.7 194.3C633.6 193.1 635.7 189.8 636.3 188.8M636.4 188.8C637.0 187.6 640.0 180.9 640.0 181.5C640.0 182.1 637.0 190.1 636.4 192.5C635.8 195.0 636.1 195.3 636.4 196.2C636.7 197.1 637.3 197.7 638.2 198.0C639.1 198.3 640.6 198.3 641.9 198.0C643.1 197.7 644.3 197.1 645.5 196.2C646.7 195.3 647.9 194.0 649.2 192.5C650.4 191.0 652.2 188.0 652.8 187.0M654.6 181.5C652.8 187.0 645.8 208.4 643.7 214.5C641.6 220.6 642.8 217.2 641.9 218.1C640.9 219.0 639.1 219.9 638.2 219.9C637.3 219.9 636.7 219.0 636.4 218.1C636.1 217.2 636.1 216.0 636.4 214.5C636.7 213.0 637.0 210.8 638.2 209.0C639.4 207.1 641.9 205.0 643.7 203.5C645.5 202.0 647.6 200.7 649.2 199.8C650.7 198.9 651.3 198.9 652.8 198.0C654.3 197.1 656.5 195.9 658.3 194.3C660.2 192.8 662.9 189.8 663.8 188.8");
         pushInk("M417.8 260.8C418.4 259.9 420.6 256.9 421.5 255.4C422.4 253.9 423.0 251.7 423.3 251.7C423.6 251.7 422.7 253.9 423.3 255.4C423.9 256.9 426.1 259.3 427.0 260.8C427.9 262.4 428.5 263.3 428.8 264.5C429.1 265.7 429.4 267.3 428.8 268.2C428.2 269.1 425.8 269.7 425.2 270.0M417.8 268.2C418.4 268.5 419.7 269.7 421.5 270.0C423.3 270.3 426.9 270.3 428.8 270.0C430.6 269.7 431.6 268.8 432.5 268.2C433.4 267.6 433.4 267.6 434.3 266.3C435.2 265.1 437.3 261.8 437.9 260.8M437.9 260.8C438.5 259.9 440.3 257.5 441.5 255.4C442.8 253.3 444.6 249.3 445.2 248.1M450.7 231.6C448.9 237.1 441.5 258.4 439.7 264.5C437.9 270.6 439.4 267.3 439.7 268.2C440.0 269.1 440.6 269.7 441.5 270.0C442.5 270.3 444.0 270.3 445.2 270.0C446.4 269.7 447.9 268.8 448.8 268.2C449.7 267.6 449.8 267.6 450.7 266.3C451.6 265.1 453.7 261.8 454.3 260.8M439.7 246.2L452.5 246.2M470.8 259.0C470.5 258.4 469.9 256.3 469.0 255.4C468.1 254.5 466.5 253.8 465.3 253.5C464.1 253.2 462.9 253.2 461.7 253.5C460.5 253.8 458.9 254.8 458.0 255.4C457.1 256.0 456.8 256.3 456.2 257.2C455.6 258.1 454.7 259.6 454.4 260.8C454.1 262.0 454.1 263.3 454.4 264.5C454.7 265.7 455.3 267.3 456.2 268.2C457.1 269.1 458.6 269.7 459.8 270.0C461.1 270.3 462.3 270.3 463.5 270.0C464.7 269.7 466.2 269.1 467.2 268.2C468.1 267.3 468.1 267.0 469.0 264.5C469.9 262.1 472.3 253.8 472.6 253.5C472.9 253.2 471.1 260.3 470.8 262.7C470.5 265.1 470.5 267.0 470.8 268.2C471.1 269.4 472.0 269.7 472.6 270.0C473.2 270.3 473.5 270.3 474.5 270.0C475.4 269.7 477.2 268.8 478.1 268.2C479.0 267.6 479.0 267.6 479.9 266.3C480.8 265.1 483.0 261.8 483.6 260.8M483.6 260.8C484.2 259.9 486.3 256.9 487.3 255.4C488.2 253.9 488.8 251.7 489.1 251.7C489.4 251.7 488.2 254.8 489.1 255.4C490.0 256.0 493.3 255.1 494.5 255.4C495.8 255.7 496.1 256.3 496.4 257.2C496.7 258.1 496.7 259.3 496.4 260.8C496.1 262.4 494.8 265.1 494.5 266.3C494.2 267.6 494.2 267.6 494.5 268.2C494.8 268.8 495.8 269.7 496.4 270.0C497.0 270.3 497.3 270.3 498.2 270.0C499.2 269.7 500.9 268.8 501.8 268.2C502.7 267.6 502.8 267.6 503.7 266.3C504.6 265.1 506.7 261.8 507.4 260.8M507.4 260.8C508.0 259.9 509.8 257.5 511.0 255.4C512.3 253.3 514.1 249.3 514.7 248.1M520.2 231.6C518.3 237.1 511.0 258.4 509.2 264.5C507.4 270.6 508.9 267.3 509.2 268.2C509.5 269.1 510.1 269.7 511.0 270.0C512.0 270.3 513.5 270.3 514.7 270.0C515.9 269.7 517.4 268.8 518.3 268.2C519.2 267.6 519.2 267.6 520.2 266.3C521.1 265.1 523.2 261.8 523.8 260.8M509.2 246.2L522.0 246.2M523.9 260.8C524.5 259.9 526.6 256.9 527.5 255.4C528.4 253.9 529.0 251.7 529.3 251.7C529.6 251.7 528.7 253.9 529.3 255.4C529.9 256.9 532.1 259.3 533.0 260.8C533.9 262.4 534.5 263.3 534.8 264.5C535.1 265.7 535.4 267.3 534.8 268.2C534.2 269.1 531.8 269.7 531.2 270.0M523.9 268.2C524.5 268.5 525.7 269.7 527.5 270.0C529.3 270.3 533.0 270.3 534.8 270.0C536.6 269.7 537.6 268.8 538.5 268.2C539.4 267.6 539.4 267.6 540.3 266.3C541.2 265.1 543.3 261.8 543.9 260.8M565.8 260.8C566.5 259.9 568.0 257.8 569.5 255.4C571.0 252.9 573.8 248.3 575.0 246.2C576.2 244.1 576.2 244.1 576.8 242.6C577.4 241.1 578.3 238.6 578.6 237.1C578.9 235.6 578.9 234.4 578.6 233.5C578.3 232.5 577.7 231.6 576.8 231.6C575.9 231.6 574.1 232.5 573.2 233.5C572.3 234.4 571.9 235.3 571.3 237.1C570.7 238.9 570.1 241.4 569.5 244.4C568.9 247.5 568.3 251.1 567.7 255.4C567.1 259.6 566.1 267.6 565.8 270.0M565.8 270.0C566.1 269.1 567.1 266.0 567.7 264.5C568.3 263.0 568.6 262.4 569.5 260.8C570.4 259.3 572.0 256.6 573.2 255.4C574.4 254.2 575.6 253.8 576.8 253.5C578.0 253.2 579.6 253.2 580.5 253.5C581.4 253.8 582.0 254.5 582.3 255.4C582.6 256.3 582.6 257.5 582.3 259.0C582.0 260.6 580.8 263.0 580.5 264.5C580.2 266.0 580.2 267.3 580.5 268.2C580.8 269.1 581.7 269.7 582.3 270.0C582.9 270.3 583.2 270.3 584.1 270.0C585.0 269.7 586.9 268.8 587.8 268.2C588.7 267.6 588.7 267.6 589.6 266.3C590.5 265.1 592.6 261.8 593.2 260.8M595.0 266.3C595.7 266.0 597.8 265.1 598.7 264.5C599.6 263.9 599.9 263.6 600.6 262.7C601.2 261.8 602.1 260.3 602.4 259.0C602.7 257.8 602.7 256.3 602.4 255.4C602.1 254.5 601.2 253.8 600.6 253.5C599.9 253.2 599.6 253.2 598.7 253.5C597.8 253.8 596.0 254.5 595.0 255.4C594.1 256.3 593.5 257.5 593.2 259.0C592.9 260.6 592.9 263.0 593.2 264.5C593.5 266.0 594.1 267.3 595.0 268.2C596.0 269.1 597.5 269.7 598.7 270.0C599.9 270.3 601.1 270.3 602.4 270.0C603.6 269.7 605.1 268.8 606.0 268.2C606.9 267.6 607.0 267.6 607.9 266.3C608.8 265.1 610.9 261.8 611.5 260.8M611.5 260.8C612.1 259.9 614.2 256.9 615.1 255.4C616.1 253.9 616.7 251.7 617.0 251.7C617.3 251.7 616.1 254.8 617.0 255.4C617.9 256.0 621.2 255.1 622.4 255.4C623.6 255.7 624.0 256.3 624.3 257.2C624.6 258.1 624.6 259.3 624.3 260.8C624.0 262.4 622.7 265.1 622.4 266.3C622.1 267.6 622.1 267.6 622.4 268.2C622.7 268.8 623.7 269.7 624.3 270.0C624.9 270.3 625.2 270.3 626.1 270.0C627.0 269.7 628.8 268.8 629.7 268.2C630.6 267.6 630.7 267.6 631.6 266.3C632.5 265.1 634.6 261.8 635.2 260.8M637.1 266.3C637.7 266.0 639.8 265.1 640.8 264.5C641.7 263.9 642.0 263.6 642.6 262.7C643.2 261.8 644.1 260.3 644.4 259.0C644.7 257.8 644.7 256.3 644.4 255.4C644.1 254.5 643.2 253.8 642.6 253.5C642.0 253.2 641.7 253.2 640.8 253.5C639.8 253.8 638.0 254.5 637.1 255.4C636.2 256.3 635.6 257.5 635.3 259.0C635.0 260.6 635.0 263.0 635.3 264.5C635.6 266.0 636.2 267.3 637.1 268.2C638.0 269.1 639.5 269.7 640.8 270.0C642.0 270.3 643.2 270.3 644.4 270.0C645.6 269.7 647.1 268.8 648.1 268.2C649.0 267.6 649.0 267.6 649.9 266.3C650.8 265.1 652.9 261.8 653.5 260.8");
         const hand = document.createElementNS(NS, 'g');
@@ -134,25 +137,52 @@
         g.appendChild(hand);
         g._hand = hand;
       } else if (introKind === 'links') {
-        // Classic chain: a tall link and a wide link. The wide link is drawn
-        // once behind the tall one, then its upper half is drawn again in
-        // front, so it passes through the opening.
-        const vx = 560, vy = 210, vLen = 248, vTh = 96;
-        const hx = 676, hy = 214, hLen = 260, hTh = 96;
-        const vr = vTh / 2, vStraight = (vLen - vTh) / 2;
-        const hr = hTh / 2, hStraight = (hLen - hTh) / 2;
-        const vert = 'M ' + (vx - vr) + ' ' + (vy - vStraight) + ' A ' + vr + ' ' + vr + ' 0 0 1 ' + (vx + vr) + ' ' + (vy - vStraight) + ' L ' + (vx + vr) + ' ' + (vy + vStraight) + ' A ' + vr + ' ' + vr + ' 0 0 1 ' + (vx - vr) + ' ' + (vy + vStraight) + ' Z';
-        const horiz = 'M ' + (hx - hStraight) + ' ' + (hy - hr) + ' L ' + (hx + hStraight) + ' ' + (hy - hr) + ' A ' + hr + ' ' + hr + ' 0 0 1 ' + (hx + hStraight) + ' ' + (hy + hr) + ' L ' + (hx - hStraight) + ' ' + (hy + hr) + ' A ' + hr + ' ' + hr + ' 0 0 1 ' + (hx - hStraight) + ' ' + (hy - hr) + ' Z';
-        const horizTop = 'M ' + (hx - hStraight) + ' ' + (hy + hr) + ' A ' + hr + ' ' + hr + ' 0 0 1 ' + (hx - hStraight) + ' ' + (hy - hr) + ' L ' + (hx + hStraight) + ' ' + (hy - hr) + ' A ' + hr + ' ' + hr + ' 0 0 1 ' + (hx + hStraight) + ' ' + (hy + hr);
-        const mkLink = (d) => { const path = add(d); path.style.strokeWidth = '13'; return path; };
+        // Two gem paper clips. Each clip is one wire: an outer loop, a turn,
+        // and an inner tongue. The second clip is drawn behind, then the
+        // stretch that passes in front of the first clip is drawn again.
+        const clipD = (cx, cy, w, h) => {
+          const x0 = cx - w / 2, x1 = cx + w / 2, y0 = cy - h / 2, y1 = cy + h / 2;
+          const r = w / 2, ir = w / 2 - 11;
+          const ix0 = cx - ir, ix1 = cx + ir;
+          return 'M ' + x0 + ' ' + (y0 + h * 0.34) +
+            ' L ' + x0 + ' ' + (y1 - r) +
+            ' A ' + r + ' ' + r + ' 0 0 0 ' + x1 + ' ' + (y1 - r) +
+            ' L ' + x1 + ' ' + (y0 + r) +
+            ' A ' + r + ' ' + r + ' 0 0 0 ' + x0 + ' ' + (y0 + r) +
+            ' L ' + x0 + ' ' + (y1 - r - 8) +
+            ' A ' + ir + ' ' + ir + ' 0 0 0 ' + ix1 + ' ' + (y1 - r - 8) +
+            ' L ' + ix1 + ' ' + (y0 + r + 16) +
+            ' A ' + ir + ' ' + ir + ' 0 0 0 ' + ix0 + ' ' + (y0 + r + 16) +
+            ' L ' + ix0 + ' ' + (cy + 8);
+        };
+        const mkClip = (d) => {
+          const path = add(d);
+          path.style.strokeWidth = '7';
+          path.style.strokeLinecap = 'round';
+          path.style.opacity = '0';
+          return path;
+        };
         const gBack = document.createElementNS(NS, 'g');
         const gVert = document.createElementNS(NS, 'g');
         const gFront = document.createElementNS(NS, 'g');
         g.appendChild(gBack); g.appendChild(gVert); g.appendChild(gFront);
         [gBack, gVert, gFront].forEach(el => el.setAttribute('style', 'opacity:1'));
-        gBack.appendChild(mkLink(horiz));
-        gVert.appendChild(mkLink(vert));
-        gFront.appendChild(mkLink(horizTop));
+        // Upright clip, and a second clip turned across it.
+        gVert.appendChild(mkClip(clipD(560, 214, 54, 168)));
+        const across = clipD(0, 0, 54, 168);
+        const turned = document.createElementNS(NS, 'g');
+        turned.setAttribute('transform', 'translate(668,214) rotate(90)');
+        turned.style.opacity = '1';
+        const backPath = mkClip(across);
+        turned.appendChild(backPath);
+        gBack.appendChild(turned);
+        const frontWrap = document.createElementNS(NS, 'g');
+        frontWrap.setAttribute('transform', 'translate(668,214) rotate(90)');
+        frontWrap.style.opacity = '1';
+        const frontPath = mkClip(across);
+        frontPath.style.strokeDasharray = '0.42 1';
+        frontWrap.appendChild(frontPath);
+        gFront.appendChild(frontWrap);
         g._links = { back: gBack, vert: gVert, front: gFront };
       } else {
         parts.push(add('M520 168 H680 Q704 168 704 192 V286 Q704 310 680 310 H520 Q496 310 496 286 V192 Q496 168 520 168'));
@@ -162,6 +192,17 @@
       }
       svgS.appendChild(g);
       g._parts = parts;
+      if (introKind === 'write') {
+        let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+        parts.forEach(path => {
+          const b = path.getBBox();
+          minX = Math.min(minX, b.x); minY = Math.min(minY, b.y);
+          maxX = Math.max(maxX, b.x + b.width); maxY = Math.max(maxY, b.y + b.height);
+        });
+        introShift = [600 - (minX + maxX) / 2, 200 - (minY + maxY) / 2];
+        g.setAttribute('transform', 'translate(' + f(introShift[0]) + ',' + f(introShift[1]) + ')');
+        requestAnimationFrame(() => build());
+      }
       introBuilt = true;
     }
     const g = svgS.querySelector('#svc-intro');
@@ -171,9 +212,9 @@
     };
     const parts = g._parts;
     if (introKind === 'write') {
-      show(parts[0], 0, 420);
       const hand = g._hand;
-      const ink = parts.slice(1);
+      const ink = parts;
+      ink.forEach(path => { path.style.opacity = '0'; path.style.strokeLinecap = 'butt'; });
       if (!g._plan) {
         const geom = ink.map(path => {
           const L = Math.max(1, path.getTotalLength());
@@ -211,23 +252,28 @@
         SCENE_END = SPROUT_AT + SPROUT_MS;
       }
       const plan = g._plan;
-      const SET = [712, 128], WRITE = 62, HOLD = 40.5;
-      ink.forEach(path => { path.style.strokeDashoffset = '1'; });
+      const SET = [653.5, 260.8], WRITE = 62, HOLD = 40.5;
+      ink.forEach(path => { path.style.strokeDashoffset = '1'; path.style.opacity = '0'; });
       let pos = [860, 48];
       let rot = WRITE;
       if (reduce) {
-        ink.forEach(path => { path.style.strokeDashoffset = '0'; });
+        ink.forEach(path => { path.style.strokeDashoffset = '0'; path.style.opacity = '1'; path.style.strokeLinecap = 'round'; });
         pos = SET.slice(); rot = HOLD;
         hand.style.opacity = 0;
       } else {
         for (const s of plan.slots) {
-          if (s.kind === 'draw' && el >= s.t1) ink[s.i].style.strokeDashoffset = '0';
+          if (s.kind === 'draw' && el >= s.t1) {
+            ink[s.i].style.strokeDashoffset = '0';
+            ink[s.i].style.opacity = '1';
+            ink[s.i].style.strokeLinecap = 'round';
+          }
           if (el < s.t0) break;
           if (el <= s.t1) {
             const u = ease((el - s.t0) / Math.max(1, s.t1 - s.t0));
             if (s.kind === 'move') {
               pos = [s.from[0] + (s.to[0] - s.from[0]) * u, s.from[1] + (s.to[1] - s.from[1]) * u];
             } else {
+              ink[s.i].style.opacity = u > 0 ? '1' : '0';
               ink[s.i].style.strokeDashoffset = String(1 - u);
               const q = ink[s.i].getPointAtLength(Math.max(0.4, plan.geom[s.i].L * u));
               pos = [q.x, q.y];
@@ -238,7 +284,7 @@
         }
         hand.style.opacity = el < 180 ? el / 180 : 1;
         if (el >= plan.end) {
-          ink.forEach(path => { path.style.strokeDashoffset = '0'; });
+          ink.forEach(path => { path.style.strokeDashoffset = '0'; path.style.opacity = '1'; path.style.strokeLinecap = 'round'; });
           const from = plan.geom.length ? plan.geom[plan.geom.length - 1].b : pos;
           if (el < plan.end + 400) {
             const u = ease((el - plan.end) / 400);
@@ -251,22 +297,24 @@
             pos = SET.slice(); rot = HOLD;
             hand.setAttribute('transform', 'translate(' + f(pos[0]) + ',' + f(pos[1]) + ') rotate(' + f(rot) + ') translate(' + f(u * 160) + ',' + f(u * 14) + ')');
             hand.style.opacity = Math.max(0, 1 - u / 0.5);
-            return;
+            return u >= 1 && (reduce || el >= SPROUT_AT + SPROUT_MS);
           }
         }
       }
       hand.setAttribute('transform', 'translate(' + f(pos[0]) + ',' + f(pos[1]) + ') rotate(' + f(rot) + ')');
     } else if (introKind === 'links') {
       const links = g._links;
-      const drawn = reduce ? '0' : String(1 - ease(clamp(el / 380, 0, 1)));
+      const drawn = reduce ? 0 : 1 - ease(clamp(el / 520, 0, 1));
       [links.back, links.vert, links.front].forEach(grp => {
-        grp.querySelectorAll('path').forEach(path => { path.style.strokeDashoffset = drawn; });
+        grp.querySelectorAll('path').forEach(path => {
+          path.style.strokeDashoffset = String(drawn);
+          path.style.opacity = drawn >= 1 ? '0' : '1';
+        });
       });
       let p = 1;
       if (!reduce) {
-        if (el < 200) p = 0;
-        else if (el < 1000) p = ease((el - 200) / 800);
-        else if (el < 1200) p = 1 + Math.sin(((el - 1000) / 200) * Math.PI) * 0.08;
+        if (el < 520) p = 0;
+        else if (el < 1100) p = ease((el - 520) / 580);
         else p = 1;
       }
       const place = (grp, dx, dy, rot) => {
@@ -287,9 +335,9 @@
   function scene(el) {
     if (introKind) return serviceScene(el);
     if (forceEnd || reduce || el >= SCENE_END) el = 1e9;
-    ground.style.strokeDasharray = 1; ground.style.strokeDashoffset = 1 - eo(seg(el, 0, 800));
-    // 1 drop the seed
-    const h1in = eo(seg(el, 300, 1300)), h1out = ei(seg(el, 1800, 2500)), h1 = h1in * (1 - h1out);
+    ground.style.strokeDasharray = 1; ground.style.strokeDashoffset = 1 - eo(seg(el, 0, 700));
+    // 1 drop the seed. The hand starts moving on the first frame.
+    const h1in = eo(seg(el, 0, 1000)), h1out = ei(seg(el, 1800, 2500)), h1 = h1in * (1 - h1out);
     tr(hand1, -190 * (1 - h1in) - 170 * h1out, -200 * (1 - h1in) - 170 * h1out, h1);
     const fall = ei(seg(el, 1550, 1950));
     const m = smooth(seg(el, 3150, 3950));
@@ -457,7 +505,8 @@
       const st = stage.querySelector('svg').getBoundingClientRect();
       const k = st.width / 1200;
       const pts = INTRO_TIP[introKind];
-      sprout = pts.map(([x, y]) => [st.left + x * k, st.top + sy0 + y * k]);
+      const shift = introKind === 'write' ? introShift : [0, 0];
+      sprout = pts.map(([x, y]) => [st.left + (x + shift[0]) * k, st.top + sy0 + (y + shift[1]) * k]);
       nudge.style.top = f(Math.max(4, (pts[0][1] - (mobile ? 108 : 72)) * k)) + 'px';
     } else if (forceEnd) {
       const p4 = panels[3].querySelector('svg').getBoundingClientRect();
@@ -526,6 +575,7 @@
     cr(sprout).forEach(a => { d += 'C' + f(a[0]) + ',' + f(a[1]) + ' ' + f(a[2]) + ',' + f(a[3]) + ' ' + f(a[4]) + ',' + f(a[5]); });
     line.setAttribute('d', d);
     total = line.getTotalLength();
+    cachePath(d, total);
     const tmp = document.createElementNS(NS, 'path'); svg.appendChild(tmp);
     tmp.setAttribute('d', dMango); L0 = tmp.getTotalLength();
     tmp.setAttribute('d', dToStem); Lstem = tmp.getTotalLength();
@@ -537,7 +587,7 @@
     // direction at most once between two headings, and it may not kink.
     const vinePts = [];
     for (let len = L0; len <= Lstem; len += 12) {
-      const p = line.getPointAtLength(Math.min(len, Lstem));
+      const p = pointAt(Math.min(len, Lstem));
       vinePts.push([p.x, p.y]);
     }
     const flipsBetween = (yA, yB) => {
@@ -569,7 +619,7 @@
 
     // y lookup for the vine part (monotone downward between the mango exit and the sprout)
     ys = [];
-    for (let i = 0; i <= SAMPLES; i++) ys.push(line.getPointAtLength(L0 + (Lstem - L0) * i / SAMPLES).y);
+    for (let i = 0; i <= SAMPLES; i++) ys.push(pointAt(L0 + (Lstem - L0) * i / SAMPLES).y);
     for (let i = 1; i < ys.length; i++) if (ys[i] < ys[i - 1]) ys[i] = ys[i - 1];
     nodes.forEach(n => { n.len = lenAtY(n.y); });
 
@@ -636,7 +686,7 @@
     const steps = 900;
     for (let i = 0; i <= steps; i++) {
       const len = total * i / steps;
-      const p = line.getPointAtLength(len);
+      const p = pointAt(len);
       const dx = p.x - x, dy = p.y - y, dd = dx * dx + dy * dy;
       if (dd < bestD) { bestD = dd; best = len; }
     }
@@ -651,12 +701,70 @@
     for (let i = 1; i <= 80; i++) {
       const len = anchor - i * 4;
       if (len <= 0) break;
-      const p = line.getPointAtLength(len);
+      const p = pointAt(len);
       if (Math.abs(p.x - ax) > 160 && Math.abs(p.y - ay) > 180) break;
       best = len;
       if (p.y <= yTop + 2) break;
     }
     return best;
+  }
+
+  // Browser getPointAtLength walks the whole path on every call. The opening
+  // scene was waiting on thousands of those calls. Flatten once, then look up.
+  let pathPts = [], pathLens = [];
+  function bez(p0, p1, p2, p3, t) {
+    const u = 1 - t, uu = u * u, tt = t * t;
+    return [
+      uu * u * p0[0] + 3 * uu * t * p1[0] + 3 * u * tt * p2[0] + tt * t * p3[0],
+      uu * u * p0[1] + 3 * uu * t * p1[1] + 3 * u * tt * p2[1] + tt * t * p3[1]
+    ];
+  }
+  function cachePath(d, browserTotal) {
+    const tokens = d.match(/[MCmc]|-?\d*\.?\d+(?:e[-+]?\d+)?/g) || [];
+    const pts = [];
+    let i = 0, cx = 0, cy = 0;
+    const steps = 48;
+    while (i < tokens.length) {
+      const cmd = tokens[i++];
+      if (cmd === 'M' || cmd === 'm') {
+        cx = +tokens[i++]; cy = +tokens[i++];
+        pts.push([cx, cy]);
+        continue;
+      }
+      if (cmd === 'C' || cmd === 'c') {
+        const p0 = [cx, cy];
+        const p1 = [+tokens[i++], +tokens[i++]];
+        const p2 = [+tokens[i++], +tokens[i++]];
+        const p3 = [+tokens[i++], +tokens[i++]];
+        for (let s = 1; s <= steps; s++) pts.push(bez(p0, p1, p2, p3, s / steps));
+        cx = p3[0]; cy = p3[1];
+      }
+    }
+    const lens = [0];
+    for (let k = 1; k < pts.length; k++) {
+      lens.push(lens[k - 1] + Math.hypot(pts[k][0] - pts[k - 1][0], pts[k][1] - pts[k - 1][1]));
+    }
+    const flatLen = lens[lens.length - 1] || 1;
+    const scale = browserTotal / flatLen;
+    for (let k = 1; k < lens.length; k++) lens[k] *= scale;
+    pathPts = pts;
+    pathLens = lens;
+  }
+  function pointAt(len) {
+    if (!pathPts.length) return line.getPointAtLength(len);
+    const target = clamp(len, 0, pathLens[pathLens.length - 1]);
+    let lo = 0, hi = pathLens.length - 1;
+    while (lo < hi) {
+      const m = (lo + hi) >> 1;
+      if (pathLens[m] < target) lo = m + 1; else hi = m;
+    }
+    const i1 = lo, i0 = Math.max(0, lo - 1);
+    const span = pathLens[i1] - pathLens[i0] || 1;
+    const u = (target - pathLens[i0]) / span;
+    return {
+      x: pathPts[i0][0] + (pathPts[i1][0] - pathPts[i0][0]) * u,
+      y: pathPts[i0][1] + (pathPts[i1][1] - pathPts[i0][1]) * u
+    };
   }
 
   function lenAtY(y) {
@@ -671,11 +779,19 @@
     requestAnimationFrame(frame);
     if (!ready) return;
     if (t0 === null) t0 = performance.now();
-    const el = performance.now() - t0;
-    const dt = Math.min(100, t - (last || t)); last = t;
+    // Advance the opening scene from painted frames, so a delayed first frame
+    // does not skip ahead and the motion starts as soon as the page can draw.
+    const now = performance.now();
+    if (sceneLast === null) sceneLast = now;
+    const dt = Math.min(40, now - sceneLast);
+    sceneLast = now;
+    sceneElapsed += dt;
+    const el = sceneElapsed;
+    last = t;
     const Lsprout = total - Lstem;
     const sy = window.scrollY;
     const mobileNow = root.clientWidth < 900;
+    const prevScrollY = lastScrollY;
     const syMoved = lastScrollY !== null && Math.abs(sy - lastScrollY) > 0.5;
     if (lastScrollY === null) lastScrollY = sy;
     else if (syMoved) {
@@ -688,22 +804,31 @@
     panels.forEach(p => p.classList.toggle('in', forceEnd));
     const done = scene(el);
     const intro = Lsprout * ((reduce || done) ? 1 : ease(clamp((el - SPROUT_AT) / SPROUT_MS, 0, 1)));
-    // Desktop tip stays at the top of the viewport. On a phone it sits a
+    // Desktop tip stays at the reader's eye level. On a phone it sits a
     // little above the middle (was 50% of the screen, now 42%).
-    const headY = mobileNow ? sy + vh * 0.42 : sy - 12;
+    const headY = mobileNow ? sy + vh * 0.42 : sy + vh * 0.46;
     let target = 0;
     if (headY < stemTopY) {
       if (headY > exitY) target = total - lenAtY(headY);
       else target = total - L0 + L0 * clamp((exitY - headY) / (vh * 0.45), 0, 1);
     }
     // The phone tip stays below the mango, so draw the fruit in as the top of
-    // the page comes onto the screen. Desktop already reaches it on its own.
+    // the page comes onto the screen. Desktop keeps the tip at eye level while
+    // reading, then finishes the mango as the top of the page arrives.
     if (mobileNow && scrolled && sy < vh * 0.45) {
       const p = clamp((vh * 0.45 - sy) / (vh * 0.45), 0, 1);
       target = Math.max(target, total - L0 + L0 * p);
     }
+    if (!mobileNow && scrolled && sy < vh * 0.55) {
+      const p = clamp((vh * 0.55 - sy) / (vh * 0.55), 0, 1);
+      target = Math.max(target, target + (total - target) * p);
+    }
     if (scrolled) target = Math.max(target, Lsprout);
     target = Math.max(target, intro);
+    // On the content page, the vine stays put until the writing animation
+    // has finished. Mobile spacing and line speed stay as they are.
+    const holdWrite = introKind === 'write' && !done && !forceEnd && !reduce;
+    if (holdWrite) target = Math.min(target, intro);
     if (forceEnd) D = total;
     else if (!scrolled) {
       // Parked at the bottom: only the sprout plays. The vine must not climb
@@ -717,17 +842,18 @@
     } else if (!syMoved) {
       D = target;
     } else {
-      // Desktop travel is 15% slower (45 -> 45/0.85). Mobile stays at 45.
-      const travel = mobileNow ? 45 : 45 / 0.85;
+      // Desktop travel is slower while scrolling up. Mobile stays at 45.
+      const scrollingUp = prevScrollY !== null && sy < prevScrollY - 0.5;
+      const travel = mobileNow ? 45 : (scrollingUp ? 150 : 45 / 0.85);
       D += (target - D) * (1 - Math.exp(-dt / travel));
       if (Math.abs(target - D) < .6) D = target;
     }
     line.style.opacity = D < 1 ? 0 : 1;
     line.style.strokeDashoffset = -(total - D);
     if (D > 1 && D < total - 1) {
-      const pt = line.getPointAtLength(total - D);
+      const pt = pointAt(total - D);
       head.setAttribute('cx', pt.x); head.setAttribute('cy', pt.y); head.style.opacity = 1;
-      head.setAttribute('r', root.clientWidth < 900 ? 5 : 7);
+      head.setAttribute('r', root.clientWidth < 900 ? 5 : 11);
     } else head.style.opacity = 0;
     const noteShown = formNote && !formNote.hidden;
     if (noteShown) summit.classList.add('in');
@@ -780,8 +906,17 @@
   });
   ['wheel', 'touchstart', 'keydown', 'mousedown'].forEach(ev => window.addEventListener(ev, () => { userMoved = true; }, { passive: true }));
   window.__lineMango = { rebuild: build, info: () => ({ D, Lsprout: total - Lstem, L0, Lstem, total, exitY, stemTopY, docH, nodes: nodes.map(n => [n.y, Math.round(n.len)]) }) };
-  const start = () => { build(); requestAnimationFrame(frame); };
-  if (document.fonts && document.fonts.ready) document.fonts.ready.then(start); else window.addEventListener('load', start);
+  let started = false;
+  const start = () => {
+    if (started) { build(); return; }
+    started = true;
+    build();
+    requestAnimationFrame(frame);
+  };
+  // Do not wait for fonts.ready. That promise can sit for seconds after the
+  // face has loaded, and the opening scene would pause before it moves.
+  start();
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => build());
   let rt, lastInnerW = root.clientWidth;
   window.addEventListener('resize', () => {
     const w = root.clientWidth;
