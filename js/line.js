@@ -15,8 +15,8 @@
   if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
   const introKind = document.body.dataset.intro || '';
   // Write's clock is filled in once the cursive strokes are measured.
-  let SPROUT_AT = introKind === 'write' ? 4200 : introKind === 'links' ? 1280 : (introKind ? 1500 : 7300);
-  let SPROUT_MS = introKind === 'write' ? 420 : introKind === 'links' ? 520 : (introKind ? 800 : 1600);
+  let SPROUT_AT = introKind === 'write' ? 4200 : introKind === 'links' ? 180 : (introKind ? 1500 : 7300);
+  let SPROUT_MS = introKind === 'write' ? 420 : introKind === 'links' ? 1400 : (introKind ? 800 : 1600);
   let SCENE_END = SPROUT_AT + SPROUT_MS;
   const reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
   const stage = document.getElementById('stage');
@@ -89,8 +89,8 @@
     // Last point is the end of the "e" in "here". The vine leaves that letter
     // to the right, then rises clear of "story", whose y reaches farther right
     // than the e. A straight rise from the e crosses that y.
-    write: [[692, 118], [692, 188], [692, 260.8], [672, 260.8], [653.5, 260.8]],
-    links: [[560, 72], [560, 130]],
+    write: [[718, 88], [718, 168], [718, 236], [690, 268], [653.5, 260.8]],
+    links: [[628, 78], [628, 128]],
     agents: [[600, 78], [600, 168]]
   };
   let introShift = [0, 0];
@@ -138,53 +138,8 @@
         g.appendChild(hand);
         g._hand = hand;
       } else if (introKind === 'links') {
-        // Two gem paper clips. Each clip is one wire: an outer loop, a turn,
-        // and an inner tongue. The second clip is drawn behind, then the
-        // stretch that passes in front of the first clip is drawn again.
-        const clipD = (cx, cy, w, h) => {
-          const x0 = cx - w / 2, x1 = cx + w / 2, y0 = cy - h / 2, y1 = cy + h / 2;
-          const r = w / 2, ir = w / 2 - 11;
-          const ix0 = cx - ir, ix1 = cx + ir;
-          return 'M ' + x0 + ' ' + (y0 + h * 0.34) +
-            ' L ' + x0 + ' ' + (y1 - r) +
-            ' A ' + r + ' ' + r + ' 0 0 0 ' + x1 + ' ' + (y1 - r) +
-            ' L ' + x1 + ' ' + (y0 + r) +
-            ' A ' + r + ' ' + r + ' 0 0 0 ' + x0 + ' ' + (y0 + r) +
-            ' L ' + x0 + ' ' + (y1 - r - 8) +
-            ' A ' + ir + ' ' + ir + ' 0 0 0 ' + ix1 + ' ' + (y1 - r - 8) +
-            ' L ' + ix1 + ' ' + (y0 + r + 16) +
-            ' A ' + ir + ' ' + ir + ' 0 0 0 ' + ix0 + ' ' + (y0 + r + 16) +
-            ' L ' + ix0 + ' ' + (cy + 8);
-        };
-        const mkClip = (d) => {
-          const path = add(d);
-          path.style.strokeWidth = '7';
-          path.style.strokeLinecap = 'round';
-          path.style.opacity = '0';
-          return path;
-        };
-        const gBack = document.createElementNS(NS, 'g');
-        const gVert = document.createElementNS(NS, 'g');
-        const gFront = document.createElementNS(NS, 'g');
-        g.appendChild(gBack); g.appendChild(gVert); g.appendChild(gFront);
-        [gBack, gVert, gFront].forEach(el => el.setAttribute('style', 'opacity:1'));
-        // Upright clip, and a second clip turned across it.
-        gVert.appendChild(mkClip(clipD(560, 214, 54, 168)));
-        const across = clipD(0, 0, 54, 168);
-        const turned = document.createElementNS(NS, 'g');
-        turned.setAttribute('transform', 'translate(668,214) rotate(90)');
-        turned.style.opacity = '1';
-        const backPath = mkClip(across);
-        turned.appendChild(backPath);
-        gBack.appendChild(turned);
-        const frontWrap = document.createElementNS(NS, 'g');
-        frontWrap.setAttribute('transform', 'translate(668,214) rotate(90)');
-        frontWrap.style.opacity = '1';
-        const frontPath = mkClip(across);
-        frontPath.style.strokeDasharray = '0.42 1';
-        frontWrap.appendChild(frontPath);
-        gFront.appendChild(frontWrap);
-        g._links = { back: gBack, vert: gVert, front: gFront };
+        // The page line itself draws one paper clip, then continues up.
+        g._links = null;
       } else {
         parts.push(add('M520 168 H680 Q704 168 704 192 V286 Q704 310 680 310 H520 Q496 310 496 286 V192 Q496 168 520 168'));
         parts.push(add('M566 230 m-8 0 a8 8 0 1 0 16 0 a8 8 0 1 0 -16 0'));
@@ -304,26 +259,7 @@
       }
       hand.setAttribute('transform', 'translate(' + f(pos[0]) + ',' + f(pos[1]) + ') rotate(' + f(rot) + ')');
     } else if (introKind === 'links') {
-      const links = g._links;
-      const drawn = reduce ? 0 : 1 - ease(clamp(el / 520, 0, 1));
-      [links.back, links.vert, links.front].forEach(grp => {
-        grp.querySelectorAll('path').forEach(path => {
-          path.style.strokeDashoffset = String(drawn);
-          path.style.opacity = drawn >= 1 ? '0' : '1';
-        });
-      });
-      let p = 1;
-      if (!reduce) {
-        if (el < 520) p = 0;
-        else if (el < 1100) p = ease((el - 520) / 580);
-        else p = 1;
-      }
-      const place = (grp, dx, dy, rot) => {
-        grp.setAttribute('transform', 'translate(' + f(dx * (1 - p)) + ',' + f(dy * (1 - p)) + ') rotate(' + f(rot * (1 - p)) + ')');
-      };
-      place(links.vert, -170, 18, -14);
-      place(links.back, 180, -16, 16);
-      place(links.front, 180, -16, 16);
+      // Clip drawing is the page line. Nothing else is painted here.
     } else {
       show(parts[0], 0, 700);
       show(parts[1], 550, 900);
@@ -574,6 +510,17 @@
 
     const dToStem = d;
     cr(sprout).forEach(a => { d += 'C' + f(a[0]) + ',' + f(a[1]) + ' ' + f(a[2]) + ',' + f(a[3]) + ' ' + f(a[4]) + ',' + f(a[5]); });
+    if (introKind === 'links') {
+      const st = stage.querySelector('svg').getBoundingClientRect();
+      const k = st.width / 1200;
+      const P = (x, y) => [st.left + x * k, st.top + sy0 + y * k];
+      const a = P(628, 128), b = P(628, 248), c = P(684, 248), e = P(684, 156), g = P(656, 156), h = P(656, 228);
+      d += 'C' + f(a[0]) + ',' + f(a[1] + 40 * k) + ' ' + f(b[0]) + ',' + f(b[1] - 28 * k) + ' ' + f(b[0]) + ',' + f(b[1]);
+      d += 'C' + f(b[0]) + ',' + f(b[1] + 36 * k) + ' ' + f(c[0]) + ',' + f(c[1] + 36 * k) + ' ' + f(c[0]) + ',' + f(c[1]);
+      d += 'C' + f(c[0]) + ',' + f(c[1] - 40 * k) + ' ' + f(e[0]) + ',' + f(e[1] + 28 * k) + ' ' + f(e[0]) + ',' + f(e[1]);
+      d += 'C' + f(e[0]) + ',' + f(e[1] - 28 * k) + ' ' + f(g[0]) + ',' + f(g[1] - 28 * k) + ' ' + f(g[0]) + ',' + f(g[1]);
+      d += 'C' + f(g[0]) + ',' + f(g[1] + 24 * k) + ' ' + f(h[0]) + ',' + f(h[1] - 16 * k) + ' ' + f(h[0]) + ',' + f(h[1]);
+    }
     line.setAttribute('d', d);
     total = line.getTotalLength();
     cachePath(d, total);
@@ -581,7 +528,13 @@
     tmp.setAttribute('d', dMango); L0 = tmp.getTotalLength();
     tmp.setAttribute('d', dToStem); Lstem = tmp.getTotalLength();
     svg.removeChild(tmp);
-    line.style.strokeWidth = mobile ? 3.6 : 5;
+    if (introKind === 'write') {
+      const inkSvg = stage.querySelector('svg');
+      const inkScale = inkSvg.getBoundingClientRect().width / 1200;
+      line.style.strokeWidth = 3.6 * inkScale;
+    } else {
+      line.style.strokeWidth = mobile ? 3.6 : 5;
+    }
     line.style.strokeDasharray = total + ' ' + total;
 
     // The vine (after the fruit, before the sprout) may change horizontal

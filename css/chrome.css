@@ -1,8 +1,9 @@
 :root{--bar:64px}
-.infobar{position:relative;z-index:2;display:flex;justify-content:center;align-items:center;flex-wrap:nowrap;white-space:nowrap;gap:6px 0;min-height:40px;padding:8px 20px;font-size:12.5px;color:#7c8391;border-bottom:1px solid #f0f1f4;background:#fff;width:100%}
-.infobar a{color:var(--ink);font-weight:700}
-.infobar a:hover{color:var(--orange-deep)}
-.infobar i{display:inline-block;width:4px;height:4px;border-radius:50%;background:#cfd3db;margin:0 14px}
+.infobar{position:relative;z-index:2;display:flex;justify-content:center;align-items:center;flex-wrap:nowrap;white-space:nowrap;gap:0;min-height:40px;padding:8px 12px;font-size:13px;font-weight:700;color:#7c8391;border-bottom:1px solid #f0f1f4;background:#fff;width:100%}
+.infobar a{color:var(--orange-deep);font-weight:700}
+.infobar a:hover{color:var(--orange)}
+.infobar i{display:inline-block;font-style:normal;margin:0 8px;color:#cfd3db;font-weight:700}
+.infobar span{font-weight:600;color:#7c8391}
 .nav{position:fixed;z-index:20;bottom:0;left:0;right:0;height:var(--bar);display:flex;align-items:center;justify-content:space-between;padding:0 40px;background:rgba(255,255,255,.92);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-top:1px solid #f0f1f4}
 html.end .nav{position:absolute}
 .brand{display:flex;align-items:center;min-width:0;height:100%}
@@ -34,11 +35,7 @@ html.end .nav{position:absolute}
 .nav-overlay-sub li::before{content:none}
 .nav-overlay nav .nav-overlay-sub a{font-size:18px;font-weight:700;color:var(--orange-deep);padding:8px 0}
 html.nav-lock,html.nav-lock body{overflow:hidden}
-.foot{display:none}
 @media (max-width:900px){
-  .foot{display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:nowrap;white-space:nowrap;padding:14px 12px calc(var(--bar) + 16px);font-size:13px;font-weight:700;color:var(--ink)}
-  .foot a{color:var(--orange-deep)}
-  .foot span{font-weight:600;color:#7c8391}
   :root{--bar:56px}
   .nav{padding:0 14px;padding-bottom:env(safe-area-inset-bottom)}
   .brand{height:auto}
@@ -48,6 +45,6 @@ html.nav-lock,html.nav-lock body{overflow:hidden}
   .nav nav .menu-drop{display:none}
   .nav-burger{display:flex}
   .nav .pill{padding:6px 12px;font-size:11px}
-  .infobar{flex-wrap:wrap;white-space:normal;font-size:11.5px;line-height:1.6}
-  .infobar i{margin:0 8px}
+  .infobar{flex-wrap:nowrap;white-space:nowrap;font-size:12px;line-height:1.2;padding:8px 8px}
+  .infobar i{margin:0 6px}
 }

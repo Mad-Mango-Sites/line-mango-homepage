@@ -28,10 +28,10 @@
   info.className = 'infobar';
   info.id = 'info';
   info.innerHTML =
-    '<a href="tel:+12036717499">203-671-7499</a><i></i>' +
-    '<a href="mailto:contact@madmangomarketing.com">contact@madmangomarketing.com</a><i></i>' +
-    '<span>235 3rd Ave N, St. Petersburg, FL 33701</span><i></i>' +
-    '<span>Copyright © 2026 Mad Mango Marketing. All Rights Reserved.</span>';
+    '<a href="tel:203-671-7499">Call Us</a><i>·</i>' +
+    '<a href="mailto:contact@madmangomarketing.com">Email Us</a><i>·</i>' +
+    '<a href="https://www.google.com/maps/dir/?api=1&amp;destination=235+3rd+Ave+N,+St.+Petersburg,+FL+33701">Get to Us</a><i>·</i>' +
+    '<span>© 2027</span>';
 
   var nav = document.createElement('header');
   nav.className = 'nav';
@@ -84,15 +84,6 @@
   document.body.insertBefore(info, document.body.firstChild);
   document.body.appendChild(nav);
   document.body.appendChild(overlay);
-
-  var foot = document.createElement('footer');
-  foot.className = 'foot';
-  foot.innerHTML =
-    '<a href="tel:+12036717499">Call Us</a>' +
-    '<a href="mailto:contact@madmangomarketing.com">Email Us</a>' +
-    '<a href="https://www.google.com/maps/dir/?api=1&amp;destination=235%203rd%20Ave%20N%2C%20St.%20Petersburg%2C%20FL%2033701">Get to Us</a>' +
-    '<span>© 2027</span>';
-  document.body.appendChild(foot);
 
   var burger = nav.querySelector('.nav-burger');
   var servicesBtn = overlay.querySelector('.nav-overlay-services');
