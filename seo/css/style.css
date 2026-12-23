@@ -35,8 +35,8 @@ main{min-height:0;display:flex;flex-direction:column;justify-content:flex-start;
 
 .services{display:grid;grid-template-columns:repeat(3,1fr);gap:36px;border-top:1px solid var(--line);padding:28px 0 20px}
 .svc{position:relative;padding:0;display:flex;flex-direction:column;min-width:0}
-.shot{width:100%;height:168px;display:block;margin-bottom:14px}
-.shot .ln{stroke:var(--orange);stroke-width:4;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.shot{width:min(100%,300px);height:auto;aspect-ratio:1/1;display:block;margin:0 auto 18px}
+.shot .ln{stroke:var(--orange);stroke-width:5;fill:none;stroke-linecap:round;stroke-linejoin:round}
 .svc h2{font-size:26px;line-height:1.2;font-weight:800;letter-spacing:-.02em}
 .svc p{margin-top:10px;font-size:16.5px;line-height:1.55;color:var(--mute)}
 .more{margin-top:16px;font-size:13px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--orange-deep)}
@@ -155,7 +155,7 @@ main{min-height:0;display:flex;flex-direction:column;justify-content:flex-start;
   .services{display:flex;flex-direction:column;gap:32px;border-top:0;padding:28px 0 12px}
   .svc{padding:22px 18px;border:1px solid var(--line);border-radius:20px}
   .svc + .svc::before{display:none}
-  .shot{width:100%;margin-bottom:14px}
+  .shot{width:min(100%,300px);height:auto;aspect-ratio:1/1;margin:0 auto 16px}
   .svc h2{font-size:22px}
   .svc p{margin-top:8px;font-size:16px;line-height:1.5}
   .more{padding-top:8px;font-size:13px;letter-spacing:.06em}
