@@ -86,10 +86,9 @@
   // the page line takes over; the stroke draws toward that tip, then scroll
   // carries it up the page.
   const INTRO_TIP = {
-    // Last point is the end of the "e" in "here". The vine leaves that letter
-    // to the right, then rises clear of "story", whose y reaches farther right
-    // than the e. A straight rise from the e crosses that y.
-    write: [[718, 88], [718, 168], [718, 236], [690, 268], [653.5, 260.8]],
+    // Last point is the end of the "e" in "here". The line leaves that letter
+    // to the right, then loops around "story" with clear space before rising.
+    write: [[718, 78], [718, 118], [736, 142], [768, 168], [776, 206], [752, 242], [708, 264], [676, 258], [653.5, 260.8]],
     links: [[628, 78], [628, 128]],
     agents: [[600, 78], [600, 168]]
   };
