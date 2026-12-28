@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{title}}</title>
+<meta name="description" content="{{description}}">
+<link rel="canonical" href="{{canonical}}">
+<meta property="og:title" content="{{og_title}}">
+<meta property="og:description" content="{{og_description}}">
+<meta property="og:type" content="article">
+<meta property="og:url" content="{{canonical}}">
+<meta property="og:image" content="{{og_image}}">
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="../../assets/favicon-32.png" type="image/png" sizes="32x32">
+<link rel="apple-touch-icon" href="../../assets/apple-touch-icon.png" sizes="180x180">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../css/chrome.css">
+<link rel="stylesheet" href="../blog.css">
+<script type="application/ld+json">
+{{jsonld}}
+</script>
+</head>
+<body>
+<div class="page">
+  <article>
+    <p class="eyebrow"><a href="../">Blog</a></p>
+    <p class="date">{{date_display}}</p>
+    <h1>{{heading}}</h1>
+{{hero}}
+{{body}}
+    <p class="back-blog"><a href="../">Back to Blog</a></p>
+  </article>
+</div>
+<script src="../../js/chrome.js" data-base="../../"></script>
+<script src="../../js/menu.js"></script>
+</body>
+</html>
